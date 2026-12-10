@@ -9,7 +9,7 @@
 #     3. ERMES plasma files ne_<id>.dat, Be_<id>.dat at the mesh nodes,
 #     4. run ERMES (optional).
 #
-# - 'gu.*'  : utilities.py           (geometry, GiD batch file, polarisation)
+# - 'gu.*'  : utilities.py            (geometry, GiD batch file, polarisation)
 # - 'e2e.*' : eqdsk_to_ermes_turb.py  (EQDSK equilibrium, plasma files)
 #
 # - Frame: z = tokamak axis, lengths in metres.
@@ -27,14 +27,14 @@
 # ETYP="RME_1st"
 # SOLV="Direct_solver"   # optional: "Direct_solver" or "External_solver"
 #
-# python3 problem_generator_v2.py $FREQ $TOR $POL $EPOL $MESH $ETYP $SOLV
+# python3 problem_generator.py $FREQ $TOR $POL $EPOL $MESH $ETYP $SOLV
 #
 # Without arguments (e.g. from Spyder) the defaults below are used.
 ###############################################################################
 
 import numpy               as np
 import utilities           as gu
-import eqdsk_to_ermes_turb as e2e   # EQDSK -> ERMES plasma files (+ turbulence)
+import eqdsk_to_ermes_turb as e2e # EQDSK -> ERMES plasma files (+ turbulence)
 import subprocess
 import platform
 import sys
@@ -64,11 +64,11 @@ pol_dgr  = 20;              # Poloidal angle
 Epol     = 'O';             # Polarization: 'O', 'X'
 MeshSize = 0.003;           # GiD mesh size
 ElemType = 'RME_1st';       # Element type
-Solver   = 'Direct_solver'; # 'Direct_solver' or 'External_solver'
+Solver   = 'Direct_solver'; # Solver type
 
 if len(sys.argv) > 1:
     if len(sys.argv) < 7:
-        sys.exit("Usage: python3 problem_generator_v2.py "
+        sys.exit("Usage: python3 problem_generator.py "
                  "FREQ TOR POL EPOL MESH ETYP [SOLV]");
     Freq     = float(sys.argv[1]);
     tor_dgr  = float(sys.argv[2]);
@@ -161,10 +161,10 @@ Windows = ( platform.system() == "Windows" );
 
 if Windows:
     GiD_Exec   = r'D:/MySoftware/GiD 15.0.3/gid_offscreen.bat';
-    ERMES_Exec = r'D:/MySoftware/GiD 15.0.3/problemtypes/ERMES_20.0.5/ERMES.gid/execs/win/ERMES_20.0.5.exe';
+    ERMES_Exec = r'D:/MySoftware/GiD 15.0.3/problemtypes/ERMES_20.0.6/ERMES.gid/execs/win/ERMES_20.0.6.exe';
 else:
     GiD_Exec   = os.path.expanduser(r'~/GiDx64/gid-15.0.4/gid_offscreen');
-    ERMES_Exec = os.path.expanduser(r'~/GiDx64/gid-15.0.4/problemtypes/ERMES_20.0.5/ERMES.gid/execs/unix/ERMES_20.0.5');
+    ERMES_Exec = os.path.expanduser(r'~/GiDx64/gid-15.0.4/problemtypes/ERMES_20.0.6/ERMES.gid/execs/unix/ERMES_20.0.6');
 
 GiD_Exec   = os.environ.get("GID_EXE"  , GiD_Exec  );
 ERMES_Exec = os.environ.get("ERMES_EXE", ERMES_Exec);
@@ -332,16 +332,22 @@ if RUN_ERMES:
     PROBL_Path = Absolute_Path + Problem_Name + r".gid/";
     PROBL_File = PROBL_Path + Problem_Name;
     
-    # ERMES output and error messages go to the .info file; check=True raises
-    # an exception if ERMES stops with an error (non-zero exit status)
+    # ERMES output and error messages go to the .info file. A non-zero exit status
+    # raises an exception: 2 means that the linear solver did not converge ( the
+    # fields were written but are not a converged solution, ERMES >= 20.0.6 ), any
+    # other value that ERMES stopped with an error.
     with open(PROBL_File + r".info", "w") as f:
-        subprocess.run(
+        ermes = subprocess.run(
             [ERMES_Exec, PROBL_File],
             stdout = f,
             stderr = subprocess.STDOUT,
-            cwd    = PROBL_Path,
-            check  = True
+            cwd    = PROBL_Path
         );
+    
+    if ermes.returncode == 2:
+        raise RuntimeError("ERMES: the linear solver did not converge ( fields written, not converged ), see " + PROBL_File + ".info");
+    elif ermes.returncode != 0:
+        raise RuntimeError("ERMES failed with exit status %d, see %s.info" % (ermes.returncode, PROBL_File));
     
     print("ERMES finished."); 
 

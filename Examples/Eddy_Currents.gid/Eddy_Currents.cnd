@@ -4,10 +4,10 @@ CONDTYPE: over points
 CONDMESHTYPE: over nodes
 QUESTION: Module_Voltage
 VALUE: 0.0
-HELP: Time-harmonic voltage module over points.
+HELP: Time-harmonic voltage module over points.\nOnly applied when 'Potentials' are 'On'.\nIf 'Potentials' are 'Off' this condition is ignored.
 QUESTION: Phase_Voltage
 VALUE: 0.0
-HELP: Time-harmonic voltage phase over points.
+HELP: Time-harmonic voltage phase over points (rad).
 END CONDITION
 NUMBER: 2 CONDITION: Point_Voltage_Electrostatic
 CONDTYPE: over points
@@ -28,10 +28,10 @@ CONDTYPE: over lines
 CONDMESHTYPE: over nodes
 QUESTION: Module_Voltage
 VALUE: 0.0
-HELP: Time-harmonic voltage module over lines.
+HELP: Time-harmonic voltage module over lines.\nOnly applied when 'Potentials' are 'On'.\nIf 'Potentials' are 'Off' this condition is ignored.
 QUESTION: Phase_Voltage
 VALUE: 0.0
-HELP: Time-harmonic voltage phase over lines.
+HELP: Time-harmonic voltage phase over lines (rad).
 END CONDITION
 NUMBER: 5 CONDITION: Line_Voltage_Electrostatic
 CONDTYPE: over lines
@@ -80,10 +80,10 @@ CONDTYPE: over surfaces
 CONDMESHTYPE: over nodes
 QUESTION: Module_Voltage
 VALUE: 0.0
-HELP: Time-harmonic voltage module over surfaces.
+HELP: Time-harmonic voltage module over surfaces.\nOnly applied when 'Potentials' are 'On'.\nIf 'Potentials' are 'Off' this condition is ignored.
 QUESTION: Phase_Voltage
 VALUE: 0.0
-HELP: Time-harmonic voltage phase over surfaces.
+HELP: Time-harmonic voltage phase over surfaces (rad).
 END CONDITION
 NUMBER: 12 CONDITION: Surface_Voltage_Electrostatic
 CONDTYPE: over surfaces

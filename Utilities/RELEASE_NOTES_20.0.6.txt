@@ -1,0 +1,294 @@
+************************************************************************************
+* ERMES 20.0.6 - Release notes ( changes with respect to ERMES 20.0.5 )
+************************************************************************************
+* Ruben Otin - United Kingdom Atomic Energy Authority (UKAEA) - ruben.otin@ukaea.uk
+*
+* Oxford (UK) - December 2026
+************************************************************************************
+
+The detailed, file-by-file list of changes is in ERMES_CPP_20.0.6/CHANGES.md.
+
+Corrections ( results change, see "Corrections" in CHANGES.md )
+------------------------------------------------------------------
+
+- Frequency sweeps with nodal elements ( RME1, RME2, LL2P ): from the second frequency on,
+  the field written was wrong near PEC / PMC walls, symmetry axes and AV discontinuities
+  ( e.g. 53 % and 79 % error at the 2nd and 3rd points of a test sweep ). The solution
+  vector was correct; the error was in the reconstruction of the Cartesian components. The
+  first point of a sweep and single-frequency runs are unchanged ( bitwise ).
+
+- Rectangular TE10 and coaxial TEM ports: the modal projection and normalization ignored
+  the area of each port triangle, so the S parameters depended on how the port mesh is
+  graded ( 14.5 % error in S11 on a test port with unequal triangles ). With equal
+  triangles nothing changes. With AV potentials the projection also included only jw A
+  and not jw grad(phi'), which made the S parameters depend on the gauge with edge elements
+  ( 0.2 - 0.8 % error in S21 in a test ). Both corrected.
+
+- AV potentials: the charge of the impressed currents ( divergence of J, jumps of its normal
+  component ) was not included in the scalar equation. Such currents gave a wrong field
+  without any warning ( zero instead of 1 V/m in a test ) and, with edge elements, an
+  inconsistent linear system ( meaningless fields ). New option Problem data -> General ->
+  Imp_J_charge ( Off by default ):
+  * Off: the charge term is not included in any weak form, as in ERMES 20.0.5 ( results
+    bitwise identical to the formulation without the term ).
+  * On: the term is assembled in all the AV formulations ( RME 1st/2nd, LL2P, EDG 1st/2nd
+    with AV potentials On ), and the charging current of the impressed currents is written
+    in the .info file. In the E field formulations it has no effect: the edge element source
+    term already contains the charge ( as in 20.0.5 ), and the nodal E formulations cannot
+    represent it ( a warning is written ).
+  Use On for currents that really deposit charge ( e.g. a current entering a conductor ).
+  Use Off for currents that should be divergence-free: a coil interpolated at the nodes of
+  a faceted mesh is not exactly divergence-free, and in a non-conducting region the field
+  of its spurious charge grows as 1/w ( 1/w^2 relative to the inductive field ). At low
+  frequency it swamps E ( Eddy_Currents test at 50 Hz, 0.39 % spurious charge: |E| = 5e11
+  V/m instead of 0.12 V/m in the air; B, J and Joule heating change by 1e-4 - 1e-3 ), and
+  refining the mesh cannot remove it.
+  With Imp_J_charge On, the nodes of the surface between the impressed currents and a
+  conductor take the impressed J as nodal J ( as the nodes with a prescribed current ):
+  before, the current entering the conductor was counted twice ( impressed J + sigma E ).
+
+- Periodic boundary conditions with a phase difference that is not a multiple of pi gave a
+  wrong field: the equations of the slave faces ( Front, Right ) were added to the master
+  ones with the phase factor exp(j*phase) instead of its conjugate. In tests comparing one
+  periodic cell with several cells, the error was 80-90 % ( periodic and cyclic symmetry ).
+  Corrected. The global matrix is then non-symmetric: it is stored in full format ( about
+  twice the memory ) and solved with the solvers of that format; the .info file says so,
+  and in cold plasma mode the Hermitian storages are switched to Full_matrix. With a phase
+  difference of 0 or pi nothing changes. With AV potentials, the right-hand side of the
+  phi' equations at the slave faces ( prescribed voltages, charge of the impressed
+  currents ) was also lost or not phase-shifted; corrected.
+
+- Periodic boundary conditions with a different material on each periodic face ( e.g. a
+  conductor ending on the Right face, air on the Left face ): the nodes of that part of the
+  face were not paired, so it had no periodic condition and no message was given ( a
+  current loop closed through the periodic faces stayed open ). Now they are paired and
+  the .info file warns that the material changes across the periodic faces ( no contact
+  condition is applied there ).
+
+- Prescribed voltages with AV potentials: in complex frequency mode the voltage was
+  scaled with -j*w instead of -s ( field rotated by 90 degrees for a real s, and divided by
+  2*pi for an imaginary s ), and in a frequency sweep every point used the voltage scaled
+  for the initial frequency ( field proportional to w / w_initial ). Both corrected.
+
+- LL2P: the projection matrices are integrated with the 125-point Gauss rule ( exact ); the
+  64-point rule left up to a 4 % error in a bubble entry of the mass matrix.
+
+- LL2P in cold plasma mode: the regularization term lacked a complex conjugate ( the RME
+  elements had it ), so the plasma matrix was not Hermitian. Herm-Full / Herm-Symm gave a
+  slightly different solution from Full_matrix ( 0.1-0.2 % ) and BiCG converged badly.
+  Corrected; results of LL2P cold plasma models change with every storage format.
+
+- Iterative solvers: all of them ( BiCG and QMR, with and without diagonal preconditioner,
+  full-wave and cold plasma, every storage ) now work in the same way:
+  * the residual printed every Iteration_step iterations is the true residual ||b-Ax||/||b||
+    of the original system ( before, some printed the estimate of their recurrence or the
+    residual of the diagonally scaled system );
+  * a solve stops when the true residual is below the tolerance, or at the maximum number of
+    iterations ( before, BiCG stopped on its estimate: e.g. on a test it stopped with a true
+    residual of 5.4e-5 for a tolerance of 1e-5 );
+  * if the final true residual is above the tolerance, the fields are still written, the
+    .info file says "NO CONVERGENCE", and ERMES ends with exit status 2 ( was 0 ).
+  With Imp_J_charge On, the charge can make the system so badly scaled that the true
+  residual cannot go below about 6e-4 ( Eddy_Currents test at 50 Hz, all of it in the phi'
+  equations of the conductor ): the printed residual shows it, and the solve ends at the
+  maximum number of iterations with exit status 2. Use Imp_J_charge Off for such currents.
+
+- Cold plasma: Hermitian matrix storage is switched to full storage, with a warning, when an
+  imported tensor ( Tensor_K_CPGE.bin ) is not Hermitian ( previously the compressed system,
+  which is not the real one, was solved ).
+
+- Python scripts ( eqdsk2ermes_nodal_Jp.py, eqdsk2ermes_elevol_Jp.py, eqdsk_reader.py ): they
+  failed with NumPy >= 2 ( "setting an array element with a sequence" ). Corrected.
+
+- Full-wave voltages are only applied with AV potentials On; with AV potentials Off they
+  were ignored silently, now with a warning.
+
+- Debug builds no longer abort at the end of a frequency sweep ( results file closed only
+  if it was opened ). Small corrections in the GiD interface ( see CHANGES.md ).
+
+- Physical constants: all the elements and the cold plasma model use the CODATA 2022 values
+  of "ERMES/Utils/PhysicalConstants.h" ( before, the elements used eps0 = 8.8541878176e-12,
+  mu0 = 4 pi 1e-7 and the cold plasma model CODATA 2018 ). Results change by about 1e-9
+  relative or less. permittivity_tensor.py, IVEM_Utils.py and IRBC_Plane_Wave.py use the
+  same values.
+
+New "Build_B" solving mode ( Problem data -> Solving mode -> Build_B )
+-----------------------------------------------------------------------
+
+- ERMES builds only the B vector ( right-hand side ) of the linear system, writes it on
+  "Vector_B_new.bin" ( same format as "Vector_B.bin" ) and stops. The system matrix A is
+  not built, not allocated and not written, and the linear solver is not called.
+
+- Contributions included in the B vector: volumetric J sources, imported J sources
+  ( Export_J_Sources folder ), Robin conditions with a source term ( plane waves, Gaussian
+  beams, quasi-static flux ), waveguide ports ( rectangular TE10 and coaxial TEM ), fixed
+  voltages ( Dirichlet terms ), imported Robin conditions ( Vector_U_IRBC.bin ) and imported
+  volume element vectors ( Vector_R_IVEM.bin ). All the boundary condition transformations
+  ( PEC/PMC/TEC rotations, periodic, contact, axisymmetric, cold plasma basis ) are applied
+  as in the Release mode, so "Vector_B_new.bin" is identical to the "Vector_B.bin" written
+  by the Release mode with the external solver.
+
+- Only the elements that contribute are processed: far-field elements are skipped, the
+  stiffness matrices of Robin and port elements are not calculated, and the volume
+  elements are only read when there are fixed voltages ( and then only the elements with
+  a fixed voltage node calculate their stiffness matrix ).
+
+- If imported Robin boundary conditions are used ( Matrix_P_IRBC.bin ), their matrix is
+  also built and written on "Matrix_A_aux_int_new.bin" ( 1-based row and column indexes )
+  and "Matrix_A_aux_cmplx_new.bin" ( values ), same format as the auxiliary matrix files.
+  This matrix is always stored in full ( non-symmetric ) format. When no imported Robin
+  condition is used, these two files are removed if they exist from a previous run.
+
+- With a frequency sweep, the Build_B mode is kept ( previously any mode was turned into
+  Release ) and the B vector is built at the initial frequency only ( a warning is shown ).
+
+- The imported volume element matrices ( Matrix_K_IVEM.bin ) are only used for their
+  Dirichlet contribution to the B vector; they are not written on the new auxiliary matrix.
+
+Contributed changes ( pull requests 1-4, V. Hall-Chen; see section 4 of CHANGES.md )
+--------------------------------------------------------------------------------------
+
+- Periodic boundary conditions: the pairing of the nodes of the two periodic faces
+  ( Front-Back, Right-Left and cyclic symmetry ) is about O(N) instead of O(N^2)
+  ( 22 801 nodes per face: 24 s -> under 1 s ) and no longer depends on the number of
+  threads. The pairs, and so the results, are the same as before.
+
+- New option Problem data -> Frequency_domain -> Power_balance ( after Lorentz_force ):
+  after each solve, the net power entering through the source boundaries, J sources and
+  prescribed voltages ( P_in ), the power leaving through the other boundaries ( P_out )
+  and the power absorbed in the volumes ( P_abs ). The three totals and their difference
+  P_in - P_out - P_abs are written in the .info file, and the totals in
+  Integrals/Power_Balance.dat ( one line per frequency ). Off by default. With or without
+  AV potentials; not available in electrostatic mode or in complex frequency mode.
+
+- New Gaussian beam field GB_port_match ( first field of the Gaussian beam window ):
+  Matched ( default ) or Standard ( the port of ERMES 20.0.5 ). In models made with the
+  20.0.5 problemtype, check this field after loading the 20.0.6 problemtype: Standard
+  reproduces their results. With Matched the port term is matched to the beam
+  direction, so a wave coming back to a port that is tilted with respect to the beam is
+  absorbed ( reflection with the standard port: 3 % at 20 deg, 7 % at 30 deg for TE, more
+  for TM with nodal elements; with Matched it is at the mesh level ). All formulations:
+  RME 1st/2nd, LL2P, EDG 1st/2nd, with and without AV potentials. Faces more than 60 deg
+  from the beam direction keep the standard term ( with a warning ).
+
+- Error handling: cold-plasma input errors now end with exit status 1 ( they returned 0 );
+  out of memory is reported as such, with the peak memory and the limit; the direct solver
+  checks the predicted peak memory ( factors, work, memory in use ) against the smallest of
+  the physical memory, ulimit -v, the cgroup v2 limit and a Windows job limit, and stops
+  with a clear message instead of trying. This check is stricter than before: runs whose
+  peak is near the physical memory ( about 0.8 to 1.15 times ) are now refused. Error exits
+  print "ERMES analysis stopped with an error.".
+
+Folders of the GiD problemtype
+------------------------------
+
+- The scripts of the former "Utilities" folder are now inside the problemtype:
+  \Documents\Plasma_Scripts ( cold plasma scripts, with EQDSK_Samples and the plasma file
+  samples Plasma_Samples ), \Documents\Import_Scripts ( IRBC, IVEM and current scripts ),
+  \Documents\Batch_Scripts and \External_Solvers ( PETSc_Solvers, NumPy_Solvers ). The
+  former \Documents\Plasma_Files folder is replaced by \Documents\Plasma_Scripts. The mesh
+  refiner, the results filter, the Scotty / Gaussian beam scripts and the early Python
+  interface to PETSc are not part of the problemtype; they remain, with copies of the
+  scripts above, in the "Utilities" folder of the package. See README.txt of the problemtype.
+
+- Examples: three GiD projects ( Eddy_Currents, Inductive_Filter, Scattering ) saved with
+  the final 20.0.6 problemtype. See Examples/README.txt.
+
+- The GiD batch files that set the problem data by position ( Documents/Batch_Scripts/
+  GiD_offscreen.bch and the one written by Documents/Plasma_Scripts/utilities.py ) include
+  the new Imp_J_charge field ( Off ), after the element type. Batch files written for
+  earlier problemtypes must add it as well, or every later field is shifted by one.
+
+Version
+-------
+
+- Version number 20.0.6 in folder, executable, manual and problemtype names, README files,
+  batch scripts and Python scripts, and in "ERMES --version".
+
+
+************************************************************************************
+* ERMES 20.0.5 - Release notes ( changes with respect to ERMES 20.0.4 ) - previous version
+************************************************************************************
+* Ruben Otin - United Kingdom Atomic Energy Authority (UKAEA) - ruben.otin@ukaea.uk
+************************************************************************************
+
+The detailed, file-by-file list of changes is in ERMES_CPP_20.0.6/CHANGES.md.
+
+------------------------------------------------------------------------------------
+1. IMPORTANT: changes that modify results
+------------------------------------------------------------------------------------
+
+- Gaussian beam source: the amplitude normalization is now the correct one for a 3D
+  beam ( square root; 20.0.4 used a fourth root, which overestimated the field away
+  from the waist by sqrt( w / w0 ) ). Manual equation (3.11) corrected.
+
+  2D models ( geometry invariant in one direction, e.g. thin slabs ): set the waist
+  radius of the invariant direction to a very large value ( e.g. 1e3 ). The beam is then
+  exactly the 2D Gaussian beam and |E| at the waist equals the "GB module" input.
+  ( 20.0.4 gave the 2D result only for equal radii, by coincidence. ) If the beam does
+  not travel in the plane of the slab, the model cannot be 2D.
+
+- Gaussian beam and plane wave sources in nodal elements ( 1st, 2nd, 3sb ) are evaluated
+  at Gauss points ( as in edge elements ): more accurate on coarse meshes.
+
+- Cold plasma:
+    * Hermitian storages ( Herm-Full, Herm-Symm ) were wrong with damping; ERMES now
+      switches to Full_matrix automatically when damping is active.
+    * 1D B-field files may use a grid different from the density file ( before, B was
+      read on the density grid ).
+    * CODATA 2018 constants; ion masses without the removed electrons ( ~0.05 % for H+ ).
+
+- permittivity_tensor.py ( Utilities ): off-diagonal sign of the Stix tensor corrected
+  ( it corresponded to a reversed B ). Regenerate old Tensor_K_CPGE.bin files.
+
+------------------------------------------------------------------------------------
+2. New features
+------------------------------------------------------------------------------------
+
+- "Direct_solver": internal sparse direct solver ( multifrontal LDL^T / LU, OpenMP ),
+  with METIS ordering when available, equilibration, pivoting and GMRES. Robust for
+  ill-conditioned problems ( resonances, low losses, low frequency A-V formulations ).
+  Example ( Windows, 16 threads, n = 165 856 ): 62 s, relative residual 8e-13.
+  It prints the predicted memory and stops if the problem does not fit in memory.
+  It uses METIS nested dissection ordering ( included ), which reduces work and memory
+  of large 3D problems a lot.
+  Environment variables: ERMES_SOLVER=Direct ( force it ), ERMES_ORDERING=AMD ( no METIS ).
+
+- ERMES prints its version: first line of the .info file, and "ERMES --version".
+
+- Non-zero exit status on error ( for scripts and SLURM "--dependency=afterok" ); error
+  messages are also written to stderr.
+
+- METIS ordering for the direct solver: bundled with the source code and compiled
+  automatically ( Windows and Linux ), nothing to install. See
+  ERMES_CPP_20.0.6/external_libraries/metis/ERMES_README.txt.
+
+------------------------------------------------------------------------------------
+3. Robustness and performance
+------------------------------------------------------------------------------------
+
+- Iterative solvers: a NaN/Inf breakdown is reported as such ( it was reported as
+  "CONVERGENCE ACHIEVED" ) and stops ERMES; warning when the true residual is much larger
+  than the solver estimation. Faster, parallel matrix-vector and vector operations.
+- External solvers: a missing or incomplete solution file stops ERMES with an error ( it
+  wrote a zero or old solution ); old system files are removed before each run.
+- Input checks with clear messages ( plasma profiles, node ids, missing files ); plasma
+  file paths may contain spaces.
+- Periodic boundary conditions: unmatched nodes are detected.
+- Many fixes of undefined behaviour and portability ( see CHANGES.md ).
+
+------------------------------------------------------------------------------------
+4. Installation and compatibility
+------------------------------------------------------------------------------------
+
+- Installation unchanged: copy the ERMES_20.0.5 folder into GiD's "problemtypes" folder.
+- Linux executable: execs/unix/ERMES_20.0.5, static, runs on any x86-64 Linux ( no
+  libraries needed ), METIS included. Third-party licenses: execs/licenses/. 
+  If it loses its execute permission when unzipped, ERMES.unix.bat restores it.
+- Windows executable: execs/win/ERMES_20.0.5.exe with vcomp140.dll ( OpenMP runtime of
+  Visual C++ ) in the same folder.
+- Source code: Boost is no longer needed; C++11 to C++17 compilers ( GCC >= 5, Visual
+  Studio 2022 ). New Linux Makefile ( make, make STATIC=1, make test ).
+- Utilities: batch scripts fixed ( line endings, exit status, PETSc script name ), NumPy
+  external solvers detect the matrix format, problem_generator.py reports ERMES errors.
+  Section 10 of Utilities/README.txt has the details.

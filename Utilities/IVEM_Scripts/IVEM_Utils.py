@@ -118,8 +118,8 @@ def Get_K_Matrix_RME_1st( mat, nXe, nYe, nZe ):
     wf = 2.0 * np.pi * mat.freq;
     w2 = wf * wf;
     
-    eo = 8.8541878176e-12;
-    mo = np.pi * 4.0e-7;    
+    eo = 8.8541878188e-12;   # CODATA 2022 ( same as ERMES 20.0.6 )
+    mo = 1.25663706127e-6;   # CODATA 2022 ( same as ERMES 20.0.6 )    
 
     sg_real = mat.sgm_r;
     sg_imag = mat.sgm_i;

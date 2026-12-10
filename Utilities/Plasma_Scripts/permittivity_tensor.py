@@ -19,7 +19,7 @@
 #                                                      [ iD,  S, 0 ],
 #                                                      [ 0 ,  0, P ]]
 #     * collisions: w -> w + i*nu in the electron terms ( DAMPING = nu );
-#     * CODATA 2018 constants; ion mass = atomic mass - Z * electron mass.
+#     * CODATA 2022 constants ( as ERMES 20.0.6 ); ion mass = atomic mass - Z * electron mass.
 #
 # - Changes in ERMES 20.0.5 ( with respect to ERMES 20.0.4 ):
 #     * K_xy = -iD ( was +iD: opposite handedness to the tensor computed inside
@@ -51,13 +51,13 @@ BE_FILE     = r'./Plasma/Be_2D-t20_p20.dat';   # node  Bx By Bz [T]
 TENSOR_FILE = r'./Tensor_K_CPGE.bin';          # output
 
 ###############################################################################
-# Constants ( CODATA 2018 )
+# Constants ( CODATA 2022, the same values as ERMES "PhysicalConstants.h" )
 ###############################################################################
 
-eo  = 8.8541878128e-12;   # Vacuum electric permittivity
+eo  = 8.8541878188e-12;   # Vacuum electric permittivity
 Qe  = 1.602176634e-19;    # Elementary charge
-Me  = 9.1093837015e-31;   # Electron mass
-uKg = 1.66053906660e-27;  # Atomic mass unit (kg)
+Me  = 9.1093837139e-31;   # Electron mass
+uKg = 1.66053906892e-27;  # Atomic mass unit (kg)
 
 def IonMass( AtomicMass_u, Z ):
     return AtomicMass_u * uKg - Z * Me;

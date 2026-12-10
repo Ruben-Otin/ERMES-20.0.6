@@ -1,0 +1,136 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% \chapter{Installation}\label{chInstallation}
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+This chapter is a step-by-step guide to installing the graphical user interface GiD, the finite element code ERMES 20.0, and the external solver library PETSc.
+
+\section{Graphical user interface}
+
+The recommended pre- and post-processor for ERMES 20.0 is GiD \cite{GiDWeb}. To install GiD, download the latest version from \url{https://www.gidsimulation.com} and follow the instructions on the same web page. After the installation, open GiD and select \textbf{\underline{H}elp} $\rightarrow$ \textbf{Register GiD} in the upper menu, as shown in Figure~\ref{GiD-RegisterMenu}:
+
+\begin{figure}[!h]
+	\begin{center}
+		\includegraphics[width=\textwidth]{Contents/Figures/GiD-RegisterMenu.png}
+		\caption{Register GiD drop-down menu.}\label{GiD-RegisterMenu}
+	\end{center}
+\end{figure}
+
+Select \textbf{Local...} to register the local computer, \textbf{USB...} to register a USB stick attached to the local computer, \textbf{Floating...} to register a local network, or \textbf{Named user...} to attach the licence to an email account. After you click one of these options, a new window appears with information about the selected method and a link to obtain the password for a full professional licence. Follow the link to get a free one-month password or a permanent licence. The free one-month licence can be renewed up to three times for the same computer, USB stick, or email account. If the registration is successful, the icon in the upper-right corner of GiD changes colour, as shown in Figure~\ref{GiD-RegisterIcon}:
+
+\begin{figure}[!h]
+    \begin{center}
+        \includegraphics[width=0.75\textwidth]{Contents/Figures/GiD-RegisterButton.png}
+        \caption{Icon in the upper-right corner of GiD indicating a successful registration.}\label{GiD-RegisterIcon}
+    \end{center}
+\end{figure}
+
+If you prefer pre- and post-processors other than GiD, the input files that
+ERMES requires and the output files it generates can be adapted to suit them
+(see Chapters~\ref{chPreProcess} and~\ref{chPostProcess} for a description of
+these files).
+
+\section{ERMES 20.0.6}
+
+If GiD is used as the pre- and post-processor, installing ERMES 20.0.6 is very
+simple. The folder \path{ERMES_20.0.6} contains a GiD problem type, so
+installation consists of copying the whole \path{ERMES_20.0.6} folder into the
+\path{problemtypes} folder of your GiD installation, for example
+\path{C:\MySoftware\GiD 16.0.2\problemtypes} on Windows or
+\path{~/GiD16.0.2/problemtypes} on Linux. The folder \path{ERMES_20.0.6}
+contains the following subfolders:
+
+\begin{itemize}\itemsep0em
+	\item \textbf{\path{ERMES.gid}}: the GiD problem type (dialog windows,
+	templates, and launch scripts), with the ERMES executables for Windows
+	and Linux in \path{ERMES.gid\execs}.
+	\item \textbf{\path{External_Solvers}}: interfaces to external solver
+	libraries: PETSc (\path{PETSc_Solvers}) and Python NumPy/SciPy
+	(\path{NumPy_Solvers}); see Sections~\ref{ExternalSolversInstall}
+	and~\ref{ExternalSolversInfo}.
+	\item \textbf{\path{Documents\Manual}}: this manual, in PDF with its LaTeX
+	sources.
+	\item \textbf{\path{Documents\License}}: the ERMES licence.
+	\item \textbf{\path{Documents\Batch_Scripts}}: example batch scripts for
+	Linux, SLURM clusters, and GiD in off-screen mode.
+	\item \textbf{\path{Documents\Import_Scripts}}: example scripts that write the
+	input files for imported Robin boundary conditions
+	(\path{IRBC_Scripts}), imported element matrices
+	(\path{IVEM_Scripts}), and imported current densities
+	(\path{Current_J_Scripts}).
+	\item \textbf{\path{Documents\Plasma_Scripts}}: Python scripts for the cold
+	plasma module (conversion of \textit{eqdsk} equilibria to the ERMES plasma file format, generation of complete models, and calculation of the
+	permittivity tensor), with sample \textit{eqdsk} files in
+	\path{EQDSK_Samples}.
+\end{itemize}
+
+To check that the installation is correct, restart GiD and select \textbf{\underline{D}ata} $\rightarrow$ \textbf{Problem type} in the upper menu. ERMES should appear in the drop-down menu, as shown in Figure~\ref{ERMES-Dopdrown}:
+
+\begin{figure}[H]
+	\begin{center}
+		\includegraphics[width=\textwidth]{Contents/Figures/GiD-ERMES-Dropdown.png}
+		\caption{GiD \textbf{\underline{D}ata} $\rightarrow$ \textbf{Problem type} drop-down menu showing the ERMES problem type.}\label{ERMES-Dopdrown}
+	\end{center}
+\end{figure}
+
+Select the ERMES submenu \textbf{\underline{D}ata} $\rightarrow$ \textbf{Problem type} $\rightarrow$ \textbf{ERMES\_20.0.x} $\rightarrow$ \textbf{ERMES} (being 20.0.x the current ERMES version). The logo and menu bar of ERMES should then appear, as shown in Figure~\ref{ERMES-Start}, confirming that ERMES has been installed successfully.
+
+\begin{figure}[H]
+	\begin{center}
+		\includegraphics[width=\textwidth]{Contents/Figures/ERMES-Start.png}
+		\caption{ERMES starting logo and menu bar.}\label{ERMES-Start}
+	\end{center}
+\end{figure}
+
+If you open a GiD problem created with an earlier version of ERMES, you can
+upgrade it to a newer version (e.g., ERMES 20.0.6) by selecting \textbf{ERMES\_20.0.6}
+from the submenu above and choosing \textbf{Transform to new problem type}.
+When the differences between versions are significant, choose
+\textbf{Reset to new problem type} instead, so that all new fields are properly updated.
+
+The executables included in the problem type are ready to run and need no
+further installation. On Windows,
+\path{ERMES_20.0.6\ERMES.gid\execs\win\ERMES_20.0.6.exe} runs on any 64-bit
+computer, together with the OpenMP runtime library \path{vcomp140.dll} in the
+same folder. On Linux, \path{ERMES_20.0.6/ERMES.gid/execs/unix/ERMES_20.0.6} is
+statically linked and runs on any 64-bit x86 computer, including HPC clusters.
+If you need to recompile the ERMES C++ source code (for example, after
+modifying it to add a new feature), follow the instructions in
+\path{ERMES_CPP_20.0.6\windows\README.txt} for Windows and in
+\path{ERMES_CPP_20.0.6/unix/README.txt} for Linux.
+
+After recompiling, check that the executable called by the launch script,
+\path{ERMES.win.bat} on Windows or \path{ERMES.unix.bat} on Linux, is the one
+you intend to use. These scripts, located in the problem type folder
+\path{ERMES_20.0.6\ERMES.gid}, launch ERMES when you click \textit{Calculate}
+in GiD. They can also be modified to perform other tasks, such as calling
+additional programs or deleting files. On Linux, make sure that
+\path{ERMES.unix.bat} and any executables it calls have execute permission
+(e.g., with \texttt{chmod +x}).
+
+\section{PETSc solver library}\label{ExternalSolversInstall}
+
+ERMES includes two iterative solvers, the biconjugate gradient (BiCG) and
+quasi-minimal residual (QMR) methods, both with diagonal preconditioning and
+OpenMP parallelization. These solvers have a small memory footprint and are very
+efficient for well-conditioned matrices, but they may not converge for large,
+ill-conditioned linear systems. ERMES also includes a direct solver, which works
+well on shared-memory computers when the iterative solvers fail to converge.
+
+For large, demanding linear systems, we recommend the PETSc library
+\cite{PETScWeb}, which provides direct and iterative solvers, a wide range of
+preconditioners, and MPI parallelization. PETSc can be installed on both Windows
+and Linux, but we recommend Linux or, if Windows is required, the Windows
+Subsystem for Linux (WSL).
+
+The folder \path{ERMES_20.0.6\External_Solvers\PETSc_Solvers} contains the
+files needed to call PETSc from ERMES, together with a \path{README.txt} file
+with installation instructions and troubleshooting information. Follow the
+instructions in this file to install and configure PETSc.
+
+If you prefer a different solver library (e.g., Python NumPy/SciPy
+\cite{NumPyWeb}), the Python scripts in
+\path{ERMES_20.0.6\External_Solvers\NumPy_Solvers} show how to read the linear
+system generated by ERMES, convert the matrix and vectors to the format required
+by the library, and solve the system.

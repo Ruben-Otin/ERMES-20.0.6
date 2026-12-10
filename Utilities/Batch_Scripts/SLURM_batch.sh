@@ -30,7 +30,7 @@ export PETSC_ARCH=arch-complex
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$PETSC_DIR/$PETSC_ARCH/lib
 
 # Set ERMES executable path
-ERMES_EXE=$HOME/GiDx64/gid-15.0.4/problemtypes/ERMES_20.0.5/ERMES.gid/execs/unix/ERMES_20.0.5
+ERMES_EXE=$HOME/GiDx64/gid-15.0.4/problemtypes/ERMES_20.0.6/ERMES.gid/execs/unix/ERMES_20.0.6
 
 ###################################################################################################
 
@@ -63,7 +63,7 @@ do
   
   echo $PFREQ > $PROBLEM_PATH/$PROBLEM_NAME-16.dat
   
-  # ERMES returns a non-zero status on error: report it and continue with the next case
+  # ERMES returns a non-zero status on error ( 2 = linear solver did not converge, fields written ): report it and continue
   $ERMES_EXE $PROBLEM_NAME > $PROBLEM_PATH/$PROBLEM_NAME.info 2>&1 || echo "ERMES failed for case $CASE ${FREQN[$i]} ( exit status $? )"
 
   mv -f $PROBLEM_NAME.info       $RESULTS_FOLDER/$PROBLEM_NAME-$CASE-${FREQN[$i]}.info
@@ -94,7 +94,7 @@ for i in ${!FREQN[@]};
 do
   echo ${REALS[$i]} >  $PROBLEM_PATH/$PROBLEM_NAME-17.dat
   echo ${IMAGS[$i]} >> $PROBLEM_PATH/$PROBLEM_NAME-17.dat
-  # ERMES returns a non-zero status on error: report it and continue with the next case
+  # ERMES returns a non-zero status on error ( 2 = linear solver did not converge, fields written ): report it and continue
   $ERMES_EXE $PROBLEM_NAME > $PROBLEM_PATH/$PROBLEM_NAME.info 2>&1 || echo "ERMES failed for case $CASE ${FREQN[$i]} ( exit status $? )"
 
   mv -f $PROBLEM_NAME.info       $INFOS/$PROBLEM_NAME-$CASE-${FREQN[$i]}.info

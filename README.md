@@ -2,14 +2,14 @@
 
 <img src="Images/ERMESLogo.png" alt="ERMES logo" width="320"/>
 
-# ERMES 20.0.5
+# ERMES 20.0.6
 
 **E**lectric **R**egularized **M**axwell's **E**quations with **S**ingularities
 
 *Open-source finite element tool for computational electromagnetics in the frequency domain*
 
 [![License: BSD-2-Clause](https://img.shields.io/badge/License-BSD_2--Clause-blue.svg)](#license)
-![Version](https://img.shields.io/badge/version-20.0.5-brightgreen)
+![Version](https://img.shields.io/badge/version-20.0.6-brightgreen)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 ![Language](https://img.shields.io/badge/C%2B%2B-source-00599C?logo=cplusplus&logoColor=white)
 ![GUI](https://img.shields.io/badge/GUI-GiD-orange)
@@ -36,7 +36,7 @@
 
 ## 🔭 Overview
 
-ERMES is an open-source C++ finite element (FEM) code that solves Maxwell's equations in the frequency domain. Version 20.0 was a major upgrade, adding new modules, FEM formulations and HPC capabilities aimed at the demanding electromagnetic problems found in the design and analysis of nuclear fusion reactors. Version **20.0.5** adds an internal parallel direct solver, corrects several bugs and makes ERMES easier to build and install ( see [What's new](#whats-new) ).
+ERMES is an open-source C++ finite element (FEM) code that solves Maxwell's equations in the frequency domain. Version 20.0 was a major upgrade, adding new modules, FEM formulations and HPC capabilities aimed at the demanding electromagnetic problems found in the design and analysis of nuclear fusion reactors. Version **20.0.6** adds a *Build_B* solving mode and corrects several formulation, port and solver issues found with exact-solution test cases; version 20.0.5 added an internal parallel direct solver and made ERMES easier to build and install ( see [What's new](#whats-new) ).
 
 ERMES works across the **static, quasi-static and high-frequency** regimes. It has been applied to microwave engineering, bioelectromagnetics, electromagnetic compatibility and electromagnetic forming, and, through its electrostatic and cold-plasma modules, to fusion problems such as plasma disruption induced currents and forces, plasma control, electric-arc initiation, and wave–plasma–wall interaction.
 
@@ -46,7 +46,28 @@ The graphical user interface is fully integrated into the pre/post-processor **[
 
 <a id="whats-new"></a>
 
-## 🆕 What's new in 20.0.5
+## 🆕 What's new in 20.0.6
+
+- **Build_B solving mode** — builds only the right-hand side **B** of the linear system ( sources, ports, voltages, imported data ), writes `Vector_B_new.bin` and stops. Useful to change the excitation of a large model without rebuilding the matrix for the external solver.
+- **Corrections that change results** — checked against exact solutions:
+  - **Frequency sweeps with nodal elements** ( RME, LL2P ): the field written from the second frequency on was wrong near PEC/PMC walls.
+  - **TE10 / TEM ports**: the modal projection ignored the area of each port triangle ( S parameters depended on the port mesh grading ) and, with A–V potentials, the gradient of the scalar potential.
+  - **A–V potentials with charged currents**: new *Imp J charge* option ( *General* tab, *Off* by default ). With *On*, the charge of the impressed currents ( ∇·J, jumps of the normal component ) is included in the A–V weak forms, the charging current is reported in the `.info` file, and the nodal J at the surface between the impressed current and a conductor is no longer counted twice. *Off* keeps the 20.0.5 behaviour, which suits currents that should be divergence-free ( e.g. coils interpolated at the nodes ): their spurious charge would swamp **E** at low frequency.
+  - **Prescribed voltages** in complex-frequency mode and in frequency sweeps.
+  - **LL2P** projection matrices integrated exactly ( 125-point rule ).
+  - **Cold plasma**: a non-Hermitian imported tensor switches the Hermitian storages to full storage.
+  - **Physical constants**: all elements and the cold plasma model use one set of CODATA 2022 constants ( `PhysicalConstants.h` ); results change by about 10⁻⁹ or less.
+- **Solvers** — all the iterative solvers ( BiCG, QMR, full-wave and cold plasma ) print the true residual every *Iteration step* iterations and stop when it is below the tolerance or at the maximum number of iterations; a linear solve that does not converge still writes the fields but ERMES ends with **exit status 2**, so scripts and SLURM jobs can detect it.
+- **Matched Gaussian-beam port** — new *GB_port_match* field ( *Matched*, the default, or *Standard* ) in the Gaussian-beam window: the port term is matched to the beam direction, so a wave returning to a port tilted with respect to the beam is absorbed ( 7 % reflection at 30° with the standard port, mesh level with the matched one ). Works with every formulation ( RME, LL2P, EDG ), with and without A–V potentials. *Standard* reproduces the port of 20.0.5: select it in models made with the 20.0.5 problemtype to obtain the same results.
+- **Power balance** — new *Power balance* result: power in through the excitation boundaries, J sources and prescribed voltages, power out through the other boundaries and power absorbed in each volume ( cold-plasma and dielectric losses included ), per frequency, with or without AV potentials, in `Integrals/Power_Balance.dat`.
+- **Periodic boundaries** — the node pairing of the periodic faces ( Front–Back, Right–Left and cyclic ) is about O(N) instead of O(N²): 24 s → under 1 s for 22 800 nodes per face; same pairs as before.
+- **Periodic boundaries with a phase difference** — corrected: with a phase difference that is not 0 or π the field was wrong ( 80–90 % errors in tests, periodic and cyclic ); the system is now non-symmetric and stored in full format.
+- **Error handling** — clear out-of-memory messages ( peak memory and limit ), a memory check of the direct solver against the physical memory, `ulimit -v`, cgroup and Windows job limits, and a non-zero exit status for cold-plasma input errors.
+- **Utilities** — EQDSK current scripts work with NumPy 2; GiD batch files updated to the new *Imp_J_charge* and *GB_port_match* fields; batch scripts report exit status 2.
+- **Examples** — three GiD projects ( eddy currents, waveguide filter, plane-wave scattering ) saved with the 20.0.6 problemtype.
+
+<details>
+<summary><b>What was new in 20.0.5</b></summary>
 
 - **Internal direct solver** — parallel ( OpenMP ) supernodal multifrontal factorization with **METIS** nested dissection ordering, pivoting and GMRES refinement. Robust where iterative solvers struggle ( resonances, low losses, high-contrast materials, low-frequency A–V formulations ). Example: 165 856 unknowns solved in about one minute on 16 threads.
 - **METIS bundled** — compiled automatically with ERMES on Windows and Linux; nothing to install.
@@ -58,7 +79,9 @@ The graphical user interface is fully integrated into the pre/post-processor **[
 
 > **Gaussian beams in 2D models** ( geometry invariant in one direction, e.g. thin slabs ): set the waist radius of the invariant direction to a very large value ( e.g. `1e3` ). The beam then becomes exactly the 2D Gaussian beam, with |E| at the waist equal to the *GB module* input.
 
-The full list of changes is in `RELEASE_NOTES_20.0.5.txt` ( summary ) and `ERMES_CPP_20.0.5/CHANGES.md` ( detailed ).
+</details>
+
+The full list of changes is in `RELEASE_NOTES_20.0.6.txt` ( summary ) and `ERMES_CPP_20.0.6/CHANGES.md` ( detailed ).
 
 ---
 
@@ -68,7 +91,7 @@ The full list of changes is in `RELEASE_NOTES_20.0.5.txt` ( summary ) and `ERMES
 
 ### 🧮 FEM formulations
 
-ERMES 20.0.5 solves the **frequency-domain, full-wave Maxwell's equations with the Finite Element Method (FEM)**. Three formulations are available: **the regularized Maxwell's equations with nodal elements, the double-curl Maxwell's equations with edge elements, and the local $L^2$ projection method with nodal and bubble elements**. Each can be solved in terms of the electric field **E** or in terms of the magnetic vector potential **A** together with the scalar electric potential V.
+ERMES 20.0.6 solves the **frequency-domain, full-wave Maxwell's equations with the Finite Element Method (FEM)**. Three formulations are available: **the regularized Maxwell's equations with nodal elements, the double-curl Maxwell's equations with edge elements, and the local $L^2$ projection method with nodal and bubble elements**. Each can be solved in terms of the electric field **E** or in terms of the magnetic vector potential **A** together with the scalar electric potential V.
 
 The double-curl and local $L^2$ projection formulations can be **stabilised with a Lagrange multiplier**, which can be switched on or off. This matters most in the low-frequency and quasi-static regimes, where these formulations tend to become ill-conditioned. The regularized nodal formulation includes dedicated treatment of **field discontinuities** at material interfaces and of **singularities** at sharp edges and corners. 
 
@@ -90,11 +113,11 @@ Having several formulations available means the most stable one can be chosen fo
 
 ### 🧭 Boundary conditions
 - **Dirichlet** — PEC, PMC, TEC, periodic/cyclic (PBC), full-wave voltage, electrostatic voltage, singularity
-- **Robin** — full-wave and cold-plasma far-field conditions (FW, RW, LW, PW waves), plane-wave / Gaussian-beam / quasi-static Robin coefficients, imported Robin data, electrostatic Robin, coaxial TEM and RW-port TE10
+- **Robin** — full-wave and cold-plasma far-field conditions (FW, RW, LW, PW waves), plane-wave / Gaussian-beam ( standard or matched port ) / quasi-static Robin coefficients, imported Robin data, electrostatic Robin, coaxial TEM and RW-port TE10
 
 ### 📊 Outputs
 - Frequency-domain, time-domain, cold-plasma and electrostatic field visualisation
-- Surface and volume integrals, scattering parameters, and fields-on-nodes files
+- Surface and volume integrals, scattering parameters, power balance and fields-on-nodes files
 - Results in GiD format, plus generic formats adaptable to other post-processors
 
 ### 🚀 Solvers & HPC
@@ -102,7 +125,8 @@ Having several formulations available means the most stable one can be chosen fo
 - Built-in **direct solver** ( new in 20.0.5 ): parallel multifrontal LDLᵀ / LU with **METIS** ordering, for shared-memory computers when the iterative solvers struggle to converge
 - **PETSc interface** that reads the ERMES system directly and in parallel, and solves it using direct or iterative solvers over **MPI** on workstations or SLURM clusters, with no Python or intermediate files.
 - Interface to **Python NumPy**, with scripts to export the linear system in other formats
-- Editable `.dat` input files and batch/Python scripts for parametric and cluster runs
+- **Build_B** mode ( new in 20.0.6 ): writes only the right-hand side, to reuse the matrix of an external solver with new sources
+- Editable `.dat` input files and batch/Python scripts for parametric and cluster runs; non-zero exit status on errors ( 2 if the linear solver did not converge )
 
 ---
 
@@ -111,20 +135,23 @@ Having several formulations available means the most stable one can be chosen fo
 ## 📦 Package contents
 
 ```
-ERMES 20.0.5/
-├── ERMES_20.0.5_Manual.pdf   📘 User manual
-├── ERMES_CPP_20.0.5/         🧩 C++ source code
-├── ERMES_20.0.5/             🖥️ GiD user interface (problemtype, with executables)
+ERMES 20.0.6/
+├── README.md                 📄 This file
+├── LICENSE                   ⚖️ License
+├── ERMES_20.0.6_Manual.pdf   📘 User manual
+├── ERMES_CPP_20.0.6/         🧩 C++ source code
+├── ERMES_20.0.6/             🖥️ GiD user interface (problemtype, with executables)
 ├── Examples/                 🧪 GiD usage examples
-└── Utilities/                🛠️ Python tools, solvers and batch scripts
+├── Utilities/                🛠️ Python tools, solvers and batch scripts
+└── Images/                   🖼️ Figures of this README
 ```
 
 Download only what you need:
 
 | Folder | Get it if you want to… |
 |---|---|
-| `ERMES_CPP_20.0.5` | work with or modify the C++ source code |
-| `ERMES_20.0.5` | use ERMES through the GiD graphical interface ( ready-to-run executables included ) |
+| `ERMES_CPP_20.0.6` | work with or modify the C++ source code |
+| `ERMES_20.0.6` | use ERMES through the GiD graphical interface ( ready-to-run executables included ) |
 | `Examples` | explore ready-made usage examples |
 | `Utilities` | customise boundary conditions, plasmas, sources and solvers |
 
@@ -139,7 +166,7 @@ Download only what you need:
 | `license/` | Open-source license details |
 | `linear_solvers/` | Internal linear solvers: iterative ( BiCG, QMR ) and direct ( multifrontal ) |
 | `sources/` | Core objects: `modeler.cpp` (solving strategies, system matrix, discontinuities/singularities, normals), `kernel.cpp`, the input parser/scanner and `gid_output.cpp` |
-| `tests/` | Unit tests of the linear solvers ( `make test` ) |
+| `tests/` | Unit tests of the linear solvers and the matched Gaussian-beam port ( `make test` ) |
 | `unix/` | Linux `Makefile` ( `make`, or `make STATIC=1` for a portable executable ) |
 | `windows/` | Visual Studio 2022 solution `ERMES.sln` ( Release x64 ) |
 
@@ -155,14 +182,14 @@ Download only what you need:
 Download the latest GiD from [gidsimulation.com](https://www.gidsimulation.com), then register it via **Help → Register GiD** (local, USB, floating or named-user licence; a one-month free licence is available and renewable).
 
 ### 2. Install ERMES
-Copy the entire `ERMES_20.0.5` folder into GiD's `problemtypes` directory (e.g. C:\MySoftware\GiD 16.0.2\problemtypes). Then, restart GiD and select **Data → Problem type → ERMES_20.0.5 → ERMES**. The ERMES logo and menu bar should appear. The same procedure applies to Windows and Linux.
+Copy the entire `ERMES_20.0.6` folder into GiD's `problemtypes` directory (e.g. C:\MySoftware\GiD 16.0.2\problemtypes). Then, restart GiD and select **Data → Problem type → ERMES_20.0.6 → ERMES**. The ERMES logo and menu bar should appear. The same procedure applies to Windows and Linux.
 
-The executables included in the problem type are ready to run, with nothing else to install: `ERMES.gid/execs/win/ERMES_20.0.5.exe` ( with `vcomp140.dll` in the same folder ) runs on any 64-bit Windows computer, and `ERMES.gid/execs/unix/ERMES_20.0.5` is statically linked and runs on any x86-64 Linux computer, including HPC clusters. The first line of the `.info` file of a run, `ERMES 20.0.5 analysis started...`, confirms the version used.
+The executables included in the problem type are ready to run, with nothing else to install: `ERMES.gid/execs/win/ERMES_20.0.6.exe` ( with `vcomp140.dll` in the same folder ) runs on any 64-bit Windows computer, and `ERMES.gid/execs/unix/ERMES_20.0.6` is statically linked and runs on any x86-64 Linux computer, including HPC clusters. The first line of the `.info` file of a run, `ERMES 20.0.6 analysis started...`, confirms the version used.
 
 ### Compiling ( only if needed )
 Recompiling is only necessary if the source code is modified:
-- **Windows** — open `ERMES_CPP_20.0.5/windows/ERMES.sln` with Visual Studio 2022 and build **Release | x64**.
-- **Linux** — `cd ERMES_CPP_20.0.5/unix` and run `make -j8` ( or `make -j8 STATIC=1` for a portable, fully static executable ).
+- **Windows** — open `ERMES_CPP_20.0.6/windows/ERMES.sln` with Visual Studio 2022 and build **Release | x64**.
+- **Linux** — `cd ERMES_CPP_20.0.6/unix` and run `make -j8` ( or `make -j8 STATIC=1` for a portable, fully static executable ).
 
 See the `README.txt` files in those folders for details.
 
@@ -284,7 +311,7 @@ flowchart TB
     SOLVE -----> POST
 ```
 
-GiD is recommended but not required. Any pre-processor can be used as long as it writes the `.dat` input files in the format defined by the `.bas` templates in `ERMES_20.0.5/ERMES.gid`. Those `.dat` files can also be edited directly for parametric batch runs.
+GiD is recommended but not required. Any pre-processor can be used as long as it writes the `.dat` input files in the format defined by the `.bas` templates in `ERMES_20.0.6/ERMES.gid`. Those `.dat` files can also be edited directly for parametric batch runs.
 
 ---
 
@@ -293,13 +320,8 @@ GiD is recommended but not required. Any pre-processor can be used as long as it
 ## 🖼️ Gallery
 
 <p align="center">
-  <img src="Images/GiD-GeoRender.png"/><br/>
-  <sub>ERMES GiD interface with CAD geometry of a coil and conductive plate (TEAM problem 7)</sub>
-</p>
-
-<p align="center">
-  <img src="Images/CheckRWPort.png"/><br/>
-  <sub>ERMES GiD interface showing the rectangular waveguide ports applied to a microwave filter</sub>
+  <img src="Images/ERMES-GiD-GUI.png"/><br/>
+  <sub>ERMES GiD interface with set-up windows and the CAD geometry of a coil and a conducting plate</sub>
 </p>
 
 <p align="center">
@@ -309,7 +331,22 @@ GiD is recommended but not required. Any pre-processor can be used as long as it
 
 <p align="center">
   <img src="Images/JET-A2-E-FRT.png"/><br/>
-  <sub>Cut planes of the electric field generated by the JET A2 antenna</sub>
+  <sub>Cut planes of the electric field generated by the above JET A2 antenna</sub>
+</p>
+
+<p align="center">
+  <img src="Images/MAST-Beam.png"/><br/>
+  <sub>A 34.8 GHz Gaussian beam reflected at the plasma edge and a coil (illustrative; in MAST-U the coil is protected by an interceptor plate)</sub>
+</p>
+
+<p align="center">
+  <img src="Images/Beam-3D.png"/><br/>
+  <sub>Gaussian beam at 72.5 GHz launched at 7° poloidal and 0° toroidal angles in DIII-D shot 189998 at 3000 ms</sub>
+</p>
+
+<p align="center">
+  <img src="Images/Beam-3D-Turb.png"/><br/>
+  <sub>The same Gaussian beam as above, but with turbulence added to the plasma</sub>
 </p>
 
 <p align="center">
@@ -348,7 +385,7 @@ GiD is recommended but not required. Any pre-processor can be used as long as it
 
 ## 📘 Documentation
 
-The full user manual, `ERMES_20.0.5_Manual.pdf`, covers:
+The full user manual, `ERMES_20.0.6_Manual.pdf`, covers:
 
 1. **Introduction** — user interface, C++ source code, license
 2. **Installation** — GiD, ERMES, PETSc
@@ -367,157 +404,17 @@ Publications resulting from the use of ERMES **must cite**:
 
 R. Otin, "ERMES 20.0: Open-source finite element tool for computational electromagnetics in the frequency domain", *Computer Physics Communications*, Vol. 310, 109521, 2025.
 
-```bibtex
-@article{Otin2025ERMES,
-  author  = {R. Otin},
-  title   = {{ERMES} 20.0: Open-source finite element tool for computational
-             electromagnetics in the frequency domain},
-  journal = {Computer Physics Communications},
-  volume  = {310},
-  pages   = {109521},
-  year    = {2025}
-}
-```
-
 ---
 
 <a id="publications"></a>
 
 ## 📚 Publications, conferences and projects
 
-Works on ERMES, computational electromagnetics and nuclear fusion engineering. The up-to-date lists are on the blog: [Articles](https://ruben-otin.blogspot.com/2016/08/ruben-otin-articles-ruben-otin-april-19.html) · [Conferences](https://ruben-otin.blogspot.com/2016/08/ruben-otin-conferences-ruben-otin-april.html) · [Projects](https://ruben-otin.blogspot.com/2015/04/ruben-otin-projects-ruben-otin-april-19.html).
+Up-to-date lists of works on ERMES, computational electromagnetics, and nuclear fusion engineering are available at the following links:
 
-<details>
-<summary><b>📄 Journal articles and proceedings</b></summary>
-
-- **Validation of ERMES 20.0 finite element code for MAST Upgrade O-X mode conversion**<br/>R. Otin, Y. H. M. Liang, T. Wilson, S. Freethy, and V. Hall-Chen<br/>*EPJ Web of Conferences*, Vol. 346, 01009, 2026<br/>[EPJ](https://doi.org/10.1051/epjconf/202634601009) · [Preprint](https://drive.google.com/file/d/1N0Zf3oTgXTkADbEzCY2GzeThv52EstIR/view?usp=sharing)
-- **Validation of ERMES 20.0 finite element code for JET A2 antennas coupling studies**<br/>R. Otin, D. Milanesio, P. Jacquet, and I. Monakhov<br/>*EPJ Web of Conferences*, Vol. 346, 01027, 2026<br/>[EPJ](https://doi.org/10.1051/epjconf/202634601027) · [Preprint](https://drive.google.com/file/d/1UppppNAPg_J7Vbl4AkQQTbwac78koSHE/view?usp=sharing)
-- **Computational human skin model for 5G electromagnetic field exposure studies**<br/>R. Otin, E. Soudah, G. Chirico, F. Schettino, and N. Betzalel<br/>*2025 IEEE International Workshop on Electromagnetics: Applications and Student Innovation Competition (iWEM)*, pp. 41-44, 2025<br/>[IEEE](https://ieeexplore.ieee.org/document/11168062) · [Preprint](https://drive.google.com/file/d/19Cq_khda0e2DBl_LnVmrdm8UqQypRwv8/view?usp=sharing)
-- **ERMES 20.0: Open-source finite element tool for computational electromagnetics in the frequency domain**<br/>R. Otin<br/>*Computer Physics Communications*, Vol. 310, 109521, 2025<br/>[CPC](https://doi.org/10.1016/j.cpc.2025.109521) · [Preprint](https://drive.google.com/file/d/1VNLK9ky3IptY8AlUxrfNAY0pUonhGPGv/view?usp=drive_link)
-- **Controlling a new plasma regime**<br/>M. Lennholm, S. Aleiferis, S. Bakes, O. P. Bardsley, M. van Berkel, F. J. Casson, F. Chaudry, N. J. Conway, T. C. Hender, S. S. Henderson, B. Kool, M. Lafferty, H. F. Meyer, J. Mitchell, A. Mitra, R. Osawa, R. Otin, A. Parrot, T. Thompson, G. Xia, and the STEP Team<br/>*Philosophical Transactions of the Royal Society A*, Vol. 382, 20230403, 2024<br/>[PTRS](https://doi.org/10.1098/rsta.2023.0403)
-- **Plasma control for the STEP prototype power plant**<br/>M. Lennholm, S. Aleiferis, S. Bakes, O. P. Bardsley, M. van Berkel, F. J. Casson, F. Chaudry, N. J. Conway, T. C. Hender, S. S. Henderson, A. Hudoba, B. Kool, M. Lafferty, H. Meyer, J. Mitchell, A. Mitra, R. Osawa, R. Otin, A. Parrott, T. Thompson, G. Xia, and the STEP Team<br/>*Nuclear Fusion*, Vol. 64, 096036, 2024<br/>[NF](https://iopscience.iop.org/article/10.1088/1741-4326/ad6012)
-- **ICRH-related impurity source and control across experiments in H, D, T plasmas at JET-ILW**<br/>A. Chomiczewska, W. Gromelski, I. Ivanova-Stanik, ..., R. Otin, ..., E. Delabie, B. Lomanowski, and JET Contributors<br/>*Nuclear Fusion*, Vol. 64, 076058, 2024<br/>[NF](https://iopscience.iop.org/article/10.1088/1741-4326/ad5369)
-- **Overview of the EUROfusion Tokamak Exploitation programme in support of ITER and DEMO**<br/>E. Joffrin et al.<br/>*Nuclear Fusion*, Vol. 64, 112019, 2024<br/>[NF](https://iopscience.iop.org/article/10.1088/1741-4326/ad2be4)
-- **Overview of T and D–T results in JET with ITER-like wall**<br/>C. F. Maggi et al.<br/>*Nuclear Fusion*, Vol. 64, 112012, 2024<br/>[NF](https://iopscience.iop.org/article/10.1088/1741-4326/ad3e16)
-- **RF power as key contributor to high performance "baseline" scenario experiments in JET DD and DT plasmas in preparation for ITER**<br/>D. Van Eester, D. Frigione, L. Garzotti, ..., R. Otin, ..., JET contributors, and EUROfusion-IM team<br/>*AIP Conference Proceedings*, Vol. 2984, 030004, 2023<br/>[AIP](https://doi.org/10.1063/5.0162425)
-- **ICRH operations and experiments during the JET-ILW tritium and DTE2 campaigns**<br/>P. Jacquet, E. Lerche, M. Mantsinen, ..., R. Otin, ..., T. Wauters, and JET contributors<br/>*AIP Conference Proceedings*, Vol. 2984, 030003, 2023<br/>[AIP](https://doi.org/10.1063/5.0162645)
-- **Remote infrared view of JET divertor compatible with D-T operations**<br/>I. Balboa, E. Rose, G. F. Matthews, ..., R. Otin, J. Naish, V. K. Thompson, and JET Contributors<br/>*Plasma Physics and Controlled Fusion*, Vol. 65 (9), 094002, 2023<br/>[PPCF](https://iopscience.iop.org/article/10.1088/1361-6587/ace6d3)
-- **NextGEM: Next-Generation Integrated Sensing and Analytical System for Monitoring and Assessing Radiofrequency Electromagnetic Field Exposure and Health**<br/>N. Petroulakis, M.-O. Mattsson, P. Chatziadam, ..., E. Soudah, R. Otin, F. Schettino, ..., D. Baaken, and A. Bogdanova<br/>*International Journal of Environmental Research and Public Health*, Vol. 20 (12), 6085, 2023<br/>[IJERPH](https://doi.org/10.3390/ijerph20126085)
-- **Remote wide angle view broad wavelength viewing system compatible with D-T operations in JET**<br/>I. Balboa, E. Rose, G. F. Matthews, ..., R. Otin, J. Naish, V. K. Thompson, and JET Contributors<br/>*Plasma Physics and Controlled Fusion*, Vol. 65 (6), 064005, 2023<br/>[PPCF](https://iopscience.iop.org/article/10.1088/1361-6587/accecc)
-- **Overview of JET results for optimising ITER operation**<br/>J. Mailloux et al.<br/>*Nuclear Fusion*, Vol. 62 (4), 042026, 2022<br/>[NF](https://iopscience.iop.org/article/10.1088/1741-4326/ac47b4/meta)
-- **Enabling validated exascale nuclear science**<br/>A. Davis, A. Dubas, and R. Otin<br/>*EPJ Web of Conferences*, Vol. 245, 09001, 2020<br/>[EPJ](https://doi.org/10.1051/epjconf/202024509001)
-- **Full wave simulation of RF waves in cold plasma with the stabilized open-source finite element tool ERMES**<br/>R. Otin, W. Tierens, F. Parra, S. Aria, E. Lerche, P. Jacquet, I. Monakhov, P. Dumortier, B. Van Compernolle, and JET Contributors<br/>*AIP Conference Proceedings*, Vol. 2254, 050009, 2020<br/>[AIP](https://aip.scitation.org/doi/pdf/10.1063/5.0013549)
-- **Recent improvements to the ICRF antenna coupling code RAPLICASOL**<br/>W. Tierens, G. Suarez-Lopez, R. Otin, G. Urbanczyk, L. Colas, R. Bilato, W. Zhang, V. Bobkov, and J.-M. Noterdaeme<br/>*AIP Conference Proceedings*, Vol. 2254, 070005, 2020<br/>[AIP](https://aip.scitation.org/doi/pdf/10.1063/5.0013518)
-- **Computational electromagnetics for nuclear fusion engineering and design**<br/>R. Otin, S. Aria, V. Thompson, R. Lobel, J. Willians, Z. Vizvary, D. Iglesias, and M. Porton<br/>*NAFEMS Benchmark Magazine*, January 2020<br/>[NAFEMS](https://www.nafems.org/publications/benchmark-magazine/archive/january-2020/) · [Preprint](https://drive.google.com/open?id=1FpqJorsWQgbGmYFJYSjliRmUhPvNQp6M)
-- **Fault analysis and improved design of JET in-vessel Mirnov coils**<br/>M. Baruzzo, G. Artaserse, R. B. Henriques, S. Gerasimov, N. Lam, P. J. Lomas, R. Otin, F. Rimini, M. Tsalas, S. Van Boxel, and JET Contributors<br/>*Fusion Engineering and Design*, Vol. 150, 110863, 2020<br/>[FEAD](https://www.sciencedirect.com/science/article/pii/S0920379619303059)
-- **Overview of the JET preparation for deuterium–tritium operation with the ITER like-wall**<br/>E. Joffrin et al.<br/>*Nuclear Fusion*, Vol. 59 (11), pp. 1-25, 2019<br/>[IOP](https://iopscience.iop.org/article/10.1088/1741-4326/ab2276)
-- **Testing of a high temperature radiatively cooled Li/Ta heat pipe in Magnum-PSI**<br/>G. F. Matthews, R. E. Nygren, T. W. Morgan, S. A. Silburn, P. R. Cooper, R. Otin, A. Tallarigo, and the Magnum-PSI Team<br/>*Fusion Engineering and Design*, Vol. 146 (A), pp. 482-485, 2019<br/>[FEAD](https://www.sciencedirect.com/science/article/pii/S0920379618308627)
-- **Overview of the JET results in support to ITER**<br/>X. Litaudon et al.<br/>*Nuclear Fusion*, Vol. 57 (10), pp. 1-41, 2017<br/>[IOP](http://iopscience.iop.org/article/10.1088/1741-4326/aa5e28)
-- **A finite element tool for the electromagnetic analysis of braided cable shields**<br/>R. Otin, J. Verpoorte, H. Schippers, and R. Isanta<br/>*Computer Physics Communications*, Vol. 191 (1), pp. 209-220, 2015<br/>[CPC](http://dx.doi.org/10.1016/j.cpc.2015.02.007) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2Z3lfNmJXUWgzb1k)
-- **A frequency domain approach for computing the Lorentz force in electromagnetic metal forming**<br/>R. Otin, R. Mendez, and O. Fruitos<br/>*International Journal of Applied Electromagnetics and Mechanics*, Vol. 46 (1), pp. 125-142, 2014<br/>[IJAEM](https://content.iospress.com/articles/international-journal-of-applied-electromagnetics-and-mechanics/jae01766) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2UVljYlNGU2VTTEU)
-- **ERMES: A nodal-based finite element code for electromagnetic simulations in frequency domain**<br/>R. Otin<br/>*Computer Physics Communications*, Vol. 184 (11), pp. 2588-2595, 2013<br/>[CPC](http://www.sciencedirect.com/science/article/pii/S001046551300204X) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2UHNPY29WbkNqQmc)
-- **A numerical model for the search of the optimum frequency in electromagnetic metal forming**<br/>R. Otin<br/>*International Journal of Solids and Structures*, Vol. 50 (10), pp. 1605-1612, 2013<br/>[IJSS](http://www.sciencedirect.com/science/article/pii/S0020768313000383) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2ZlBYamxtUXBvUVU)
-- **Computational performance of a weighted regularized Maxwell equation finite element formulation**<br/>R. Otin, L. E. García-Castillo, I. Martínez-Fernández, and D. García-Doñoro<br/>*Progress In Electromagnetics Research*, Vol. 136, pp. 61-77, 2013<br/>[PIER](http://www.jpier.org/PIER/pier.php?paper=12082005)
-- **Specific absorption rate computations with a nodal-based finite element formulation**<br/>R. Otin and H. Gromat<br/>*Progress In Electromagnetics Research*, Vol. 128, pp. 399-418, 2012<br/>[PIER](http://www.jpier.org/PIER/pier.php?paper=12041105)
-- **Numerical study of the thermal effects induced by a RFID antenna in vials of blood plasma**<br/>R. Otin<br/>*Progress In Electromagnetics Research Letters*, Vol. 22, pp. 129-138, 2011<br/>[PIERL](http://www.jpier.org/PIERL/pier.php?paper=11021002) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2TTJwWXZRRFd5SUE)
-- **A finite element model for the computation of the transfer impedance of cable shields**<br/>R. Otin, J. Verpoorte, and H. Schippers<br/>*IEEE Transactions on Electromagnetic Compatibility*, Vol. 53 (4), pp. 950-958, 2011<br/>[IEEE](https://ieeexplore.ieee.org/document/5773080) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2aFlDMk1yREJoMjQ)
-- **A numerical model for the search of the optimum capacitance in electromagnetic metal forming**<br/>R. Otin, R. Mendez, and O. Fruitos<br/>*AIP Conference Proceedings*, Vol. 1383, 935, 2011<br/>[AIP](https://aip.scitation.org/doi/abs/10.1063/1.3623705) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2aE9MeWE1VlhuYUk)
-- **Electromagnetic analysis of metal braids**<br/>H. Schippers, J. Verpoorte, and R. Otin<br/>*IEEE 10th International Symposium on Electromagnetic Compatibility*, pp. 543-548, 2011<br/>[IEEE](http://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=6078613&isnumber=6078493) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2aWhJT3NSbUVxUEk)
-- **Regularized Maxwell equations and nodal finite elements for electromagnetic field computations**<br/>R. Otin<br/>*Electromagnetics*, Vol. 30 (1-2), pp. 190-204, 2010<br/>[EM](http://www.tandfonline.com/doi/abs/10.1080/02726340903485489) · [Preprint](https://drive.google.com/open?id=0B4Eur-MHBhw2cGs5YXVFMVVQbmM)
-- **Open tools for electromagnetic simulation programs**<br/>J. Mora, R. Otin, P. Dadvand, E. Escolano, M. A. Pasenau, and E. Oñate<br/>*The International Journal for Computation and Mathematics in Electrical and Electronic Engineering (COMPEL)*, Vol. 25 (3), pp. 551-564, 2006<br/>[COMPEL](https://doi.org/10.1108/03321640610666709)
-- **EMANT: integration of GiD and Kratos, open and flexible computational tools**<br/>R. Otin, J. Mora, and E. Oñate<br/>*IEEE/ACES International Conference on Wireless Communications and Applied Computational Electromagnetics*, pp. 883-886, 2005<br/>[IEEE](http://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=1469725&isnumber=31518) · [Preprint](https://drive.google.com/file/d/1FdyJNrFOyXS0vTXCOesxX7--iU-D1enx/view?usp=sharing)
-
-**🎓 Ph.D. thesis**
-
-- **Regularized Maxwell equations and nodal finite elements for electromagnetic field computations in frequency domain**<br/>R. Otin<br/>ISBN 978-84-89925-03-8, Ed. CIMNE, Barcelona (Spain), 2011<br/>[PDF](https://drive.google.com/open?id=0B4Eur-MHBhw2ajJFR2JhRkJiMG8)
-
-</details>
-
-<details>
-<summary><b>🎤 Conferences</b></summary>
-
-- **Hybrid beam tracing–finite element tool for microwave propagation modelling in tokamaks**<br/>R. Otin, D. Mc Kaige, Y. H. M. Liang, V. Hall-Chen, T. Wilson, and S. Freethy<br/>*The 68th Annual Meeting of the APS Division of Plasma Physics*, Chicago (Illinois, USA), November 2-6, 2026<br/>[Poster](https://drive.google.com/file/d/13C9EIAshM-PnJ5qDlbtPaESpn-hFJuSe/view?usp=sharing)
-- **Full-wave FEM modelling of the MAST-U EBW microwave heating and current drive system and comparison with experiments and numerical approaches**<br/>R. Otin, S. Freethy, J. Allen, T. Wilson, C. Hopkins, and A. K. Seemann<br/>*23rd Workshop on Electron Cyclotron Emission and Electron Cyclotron Resonance Heating (EC-23)*, Barcelona (Spain), May 18-22, 2026<br/>[Poster](https://drive.google.com/file/d/1bxEtDBvfkRX2TuvjKUydgYqBiIvsqi7D/view?usp=sharing)
-- **An open-source finite element tool for electromagnetic analysis and design**<br/>R. Otin and E. Soudah<br/>*XL National Symposium of the International Union of Radio Science (URSI 2025)*, Tarragona (Spain), September 3-5, 2025<br/>[Paper](https://drive.google.com/file/d/1W9kp8c3y3SeqF2yiS9ty2EL4twzWfgdt/view?usp=sharing)
-- **Computational human skin model for 5G electromagnetic field exposure studies**<br/>R. Otin, E. Soudah, G. Chirico, F. Schettino, and N. Betzalel<br/>*2025 IEEE International Workshop on Electromagnetics: Applications and Student Innovation Competition (iWEM 2025)*, Hong Kong (SAR PRC), August 4-6, 2025<br/>[Poster](https://drive.google.com/file/d/1H3wCzLz5SCkJKKz63svNYNSAvQCYo5LW/view?usp=sharing) · [Paper](https://drive.google.com/file/d/19Cq_khda0e2DBl_LnVmrdm8UqQypRwv8/view?usp=sharing)
-- **Validation of ERMES 20.0 finite element code for MAST Upgrade O-X mode conversion**<br/>R. Otin, Y. H. M. Liang, T. Wilson, S. Freethy, and V. Hall-Chen<br/>*The 25th Topical Conference on Radiofrequency Power in Plasmas (RFPPC 2025)*, Schloss Hohenkammer (Germany), May 19-22, 2025<br/>[Poster](https://drive.google.com/file/d/12Ulg68uNnxZ1scWS2AMUoZ7nWyhBbJhg/view?usp=sharing) · [Paper](https://drive.google.com/file/d/1N0Zf3oTgXTkADbEzCY2GzeThv52EstIR/view?usp=sharing)
-- **Validation of ERMES 20.0 finite element code for JET A2 antennas coupling studies**<br/>R. Otin, D. Milanesio, P. Jacquet, and I. Monakhov<br/>*The 25th Topical Conference on Radiofrequency Power in Plasmas (RFPPC 2025)*, Schloss Hohenkammer (Germany), May 19-22, 2025<br/>[Poster](https://drive.google.com/file/d/1hMgFPGA8yK3iIWRWsIPJFKO6mFrXBqXb/view?usp=sharing) · [Paper](https://drive.google.com/file/d/1UppppNAPg_J7Vbl4AkQQTbwac78koSHE/view?usp=sharing)
-- **Plasma control system design and disruption forces modelling with the open-source platform ERMES**<br/>R. Otin, T. C. Hender, G. Xia, O. Bardsley, and J. Paterson<br/>*The 65th Annual Meeting of the APS Division of Plasma Physics*, Denver (Colorado, USA), October 30-November 3, 2023<br/>[Poster](https://drive.google.com/file/d/1m_Zld4ilY0jp_AB4f-2-Epnrs9-TMSwL/view?usp=sharing)
-- **Plasma-wave interaction modelling in magnetic confined devices with the finite element method**<br/>R. Otin, G. Urbanczyk, and W. Tierens<br/>*The 64th Annual Meeting of the APS Division of Plasma Physics*, Spokane (Washington, USA), October 17-21, 2022<br/>[Abstract](https://drive.google.com/file/d/1VvuX8j2mduwtIzYEKUIfDoFxTaFBUQQ9/view?usp=share_link)
-- **RF power as key contributor to high performance "baseline" scenario experiments in JET DD and DT plasmas in preparation for ITER**<br/>D. Van Eester, D. Frigione, L. Garzotti, ..., R. Otin, ..., JET contributors, and EUROfusion-IM team<br/>*The 24th Topical Conference on Radiofrequency Power in Plasmas (RFPPC 2022)*, Annapolis (Maryland, USA), September 26-28, 2022<br/>[Paper](https://doi.org/10.1063/5.0162425)
-- **ICRH operations and experiments during the JET-ILW tritium and DTE2 campaign**<br/>P. Jacquet, E. Lerche, M. Mantsinen, ..., R. Otin, ..., M. Valisa, and JET Contributors<br/>*The 24th Topical Conference on Radiofrequency Power in Plasmas (RFPPC 2022)*, Annapolis (Maryland, USA), September 26-28, 2022<br/>[Paper](https://doi.org/10.1063/5.0162645)
-- **A new E-field finite element formulation for the numerical modelling of high temperature superconductors**<br/>R. Otin, S. Aria, Z. Heng, A. Dubas, A. Davis, and F. Schoofs<br/>*The 7th International Workshop on Numerical Modelling of High Temperature Superconductors*, Virtual Meeting, June 22-23, 2021<br/>[Poster](https://drive.google.com/file/d/1Qm9NuzHMwwkHJPMFFi7kpc9Pk2Rpspjn/view?usp=sharing)
-- **Modeling of quench arcing in ITER superconducting magnets**<br/>S. Tippetts, A. Verweij, M. Maciejewski, S. Zheng, N. Mitchell, E. Gaxiola, S. Mcintosh, P. Bauer, E. Surrey, A. Holmes, H. Zhang, R. Otin, R. Qingxiang, and X. Huang<br/>*Technology of Fusion Energy (TOFE 2020)*, Virtual Meeting, November 16-19, 2020<br/>[Abstract](https://www.ans.org/meetings/wm2020/session/view-354/#paper_783)
-- **Enabling validated exascale nuclear science**<br/>A. Davis, A. Dubas, and R. Otin<br/>*The 24th International Conference on Computing in High Energy and Nuclear Physics (CHEP 2019)*, Adelaide (Australia), November 4-8, 2019<br/>[Abstract](https://www.epj-conferences.org/articles/epjconf/abs/2020/21/epjconf_chep2020_09001/epjconf_chep2020_09001.html)
-- **An ANSYS-based model for arcs in large superconducting magnets**<br/>S. Tippetts, R. Otin, H. Zhang, A. Holmes, S. Mcintosh, P. Bauer, N. Mitchell, A. Verweij, M. Maciejewski, E. Surrey, and S. Zheng<br/>*The 14th European Conference on Applied Superconductivity (EUCAS 2019)*, Glasgow (United Kingdom), September 1-5, 2019<br/>[Abstract](https://drive.google.com/open?id=1yP1BhVzRLGCBK8olmY_ic4hdk8CaK0fy)
-- **A PSpice-based electric circuit model for arcs in large superconducting magnets**<br/>H. Zhang, S. Tippetts, R. Otin, A. Holmes, S. Mcintosh, P. Bauer, N. Mitchell, A. Verweij, M. Maciejewski, H. Lux, E. Surrey, and S. Zheng<br/>*The 14th European Conference on Applied Superconductivity (EUCAS 2019)*, Glasgow (United Kingdom), September 1-5, 2019<br/>[Abstract](https://drive.google.com/open?id=1AH49SpNM9mlZXdfc5-Teq0OpPW2GByla)
-- **Computational electromagnetics for nuclear fusion engineering and design**<br/>R. Otin, S. Aria, V. Thompson, R. Lobel, J. Willians, Z. Vizvary, D. Iglesias, and M. Porton<br/>*NAFEMS World Congress 2019*, Quebec City (Canada), June 17-20, 2019<br/>[Paper](https://drive.google.com/open?id=1FpqJorsWQgbGmYFJYSjliRmUhPvNQp6M)
-- **Full wave simulation of RF waves in cold plasma with the stabilized open-source finite element tool ERMES**<br/>R. Otin, W. Tierens, F. Parra, S. Aria, E. Lerche, P. Jacquet, I. Monakhov, P. Dumortier, B. Van Compernolle, and JET Contributors<br/>*The 23rd Topical Conference on Radiofrequency Power in Plasmas (RFPPC 2019)*, Hefei (China), May 14-17, 2019<br/>[Poster](https://drive.google.com/open?id=1D0vsH6oB_Rl94JSKGohaL-XKSq4iQ3Hm) · [Paper](https://drive.google.com/open?id=1x8F6EUkc83x26LggZOZ56yBrCJtkukXK)
-- **Recent improvements to the ICRF antenna coupling code RAPLICASOL**<br/>W. Tierens, G. Suarez-Lopez, R. Otin, G. Urbanczyk, L. Colas, R. Bilato, W. Zhang, V. Bobkov, and J.-M. Noterdaeme<br/>*The 23rd Topical Conference on Radiofrequency Power in Plasmas (RFPPC 2019)*, Hefei (China), May 14-17, 2019<br/>[Poster](https://drive.google.com/open?id=1D0xo2D9GKnIDCiG7X7_lOQiERcrsYhR6) · [Paper](https://drive.google.com/open?id=1r0TyFmCKaPCyYaIsbKjTJrzwuvE8utjq)
-- **Advances in predictive thermo-mechanical modelling for the JET divertor experimental interpretation, improved protection, and reliable operation**<br/>D. Iglesias, W. Arter, I. Balboa, ..., V. Thompson, R. Otin, D. F. Valcarcel, ..., J. Williams, and JET Contributors<br/>*27th IAEA Fusion Energy Conference (FEC 2018)*, Gandhinagar (India), October 22–27, 2018<br/>[Abstract](https://www.iaea.org/sites/default/files/18/10/cn-258-abstracts.pdf)
-- **Fault analysis and improved design of JET in-vessel Mirnov coils**<br/>M. Baruzzo, G. Artaserse, R. B. Henriques, S. Gerasimov, N. Lam, P. J. Lomas, R. Otin, F. Rimini, M. Tsalas, S. Van Boxel, and JET Contributors<br/>*30th Symposium on Fusion Technology (SOFT 2018)*, Sicily (Italy), September 16-21, 2018<br/>[Abstract](https://www.soft2018.eu/?download=_/programme/book_of_abs_v3.pdf)
-- **Testing of a high temperature radiatively cooled Li/Ta heat pipe in Magnum-PSI**<br/>G. F. Matthews, R. E. Nygren, T. W. Morgan, S. A. Silburn, R. Otin, A. Tallarigo, and the Magnum-PSI team<br/>*30th Symposium on Fusion Technology (SOFT 2018)*, Sicily (Italy), September 16-21, 2018<br/>[Abstract](https://www.soft2018.eu/?download=_/programme/book_of_abs_v3.pdf)
-- **Electromagnetic field exposure assessment of TIG-AC and CD stud welding in accordance with the EU Directive 2013/35/EU**<br/>R. Otin and R. Salmon<br/>*The 70th International Institute of Welding Annual Assembly and International Conference*, Shanghai (P. R. China), June 25-30, 2017<br/>[Paper](https://drive.google.com/open?id=0B4Eur-MHBhw2Rm1MRDhJQy13ZlU)
-- **A finite element and massively parallel code for the multi-physics simulation of high temperature superconducting devices**<br/>R. Otin, A. F. Martin, and S. Badia<br/>*4th International Workshop on Numerical Modelling of High Temperature Superconductors (HTS modelling 2014)*, Bratislava (Slovakia), May 11-14, 2014<br/>[Abstract](https://drive.google.com/open?id=0B4Eur-MHBhw2UHIwUUoxcVBoWGs)
-- **A finite element code for solving the regularized Maxwell equations in engineering applications**<br/>R. Otin<br/>*IFIP TC7.2 Workshop on Electromagnetics - Modelling, Simulation, Control and Industrial Applications*, Berlin (Germany), May 13-17, 2013<br/>[Abstract](https://drive.google.com/open?id=0B4Eur-MHBhw2S2hDX09uN1BONzA)
-- **Comparative performance of nodal-based versus edge-based finite element formulations**<br/>R. Otin, S. Badia, and L. E. Garcia-Castillo<br/>*The 11th International Workshop on Finite Elements for Microwave Engineering (FEM 2012)*, Estes Park (Colorado, USA), June 4-6, 2012<br/>[Abstract](https://drive.google.com/open?id=0B4Eur-MHBhw2djNvSmFUYl9IX3M)
-- **Finite element modelling of braided wire shields**<br/>R. Otin<br/>*The 10th International Symposium and Exhibition on Electromagnetic Compatibility (EMC Europe 2011)*, York (United Kingdom), September 26-30, 2011<br/>[Abstract](https://drive.google.com/open?id=0B4Eur-MHBhw2UzdIempSNXNMdXc)
-- **Electromagnetic analysis of metal braids**<br/>H. Schippers, J. Verpoorte, and R. Otin<br/>*The 10th International Symposium and Exhibition on Electromagnetic Compatibility (EMC Europe 2011)*, York (United Kingdom), September 26-30, 2011<br/>[Paper](https://drive.google.com/open?id=0B4Eur-MHBhw2aWhJT3NSbUVxUEk)
-- **A numerical model for the search of the optimum capacitance in electromagnetic metal forming**<br/>R. Otin, R. Mendez, and O. Fruitos<br/>*The 8th International Conference and Workshop on Numerical Simulation of 3D Sheet Metal Forming Processes (NUMISHEET 2011)*, Seoul (Republic of Korea), August 21-26, 2011<br/>[Paper](https://drive.google.com/open?id=0B4Eur-MHBhw2aE9MeWE1VlhuYUk)
-- **Electromagnetic analysis of metal braids**<br/>H. Schippers, J. Verpoorte, and R. Otin<br/>*The 9th International Symposium on EMC joint with the 20th International Wroclaw Symposium on EMC (EMC Europe 2010)*, Wroclaw (Poland), September 13-17, 2010
-- **GiD interface for the parametric generation of simplified braided-wire shields geometries**<br/>O. Fruitos, R. Isanta, R. Otin, and R. Mendez<br/>*The 5th Conference on Advances and Applications of GiD*, Barcelona (Spain), May 26-27, 2010<br/>[Paper](https://drive.google.com/open?id=0B4Eur-MHBhw2MzBzWDRPSzBmbGM)
-- **Multiphysics simulation of metal sheet electromagnetic forming**<br/>O. Fruitos, R. Otin, R. Mendez, and J. Llumà<br/>*The 10th International Conference on Computational Plasticity, Fundamentals and Applications (COMPLAS X)*, Barcelona (Spain), September 2-4, 2009
-- **Regularized Maxwell equations with nodal elements as an alternative approach to the edge-based FEM formulations**<br/>R. Otin<br/>*The 9th International Workshop on Finite Elements for Microwave Engineering (FEM 2008)*, Bonn (Germany), May 8-9, 2008<br/>[Abstract](https://drive.google.com/open?id=0B4Eur-MHBhw2U2tRTEFpQm80S0U)
-- **A high-order nodal finite element formulation for microwave engineering**<br/>R. Otin<br/>*The 24th International Review of Progress in Applied Computational Electromagnetics (ACES 2008)*, Niagara Falls (Canada), March 30-April 4, 2008<br/>[Paper](https://drive.google.com/open?id=0B4Eur-MHBhw2Ui1vUHlyY0NiYm8)
-- **El método de los elementos finitos aplicado a las ecuaciones de Maxwell regularizadas en presencia de singularidades**<br/>R. Otin and J. Mora<br/>*V Encuentro Ibérico de Electromagnetismo Computacional*, Aiguablava (Spain), April 25-27, 2007
-- **Open tools for electromagnetic simulation programs**<br/>J. Mora, R. Otin, P. Dadvand, E. Escolano, M. A. Pasenau, and E. Oñate<br/>*International Symposium on Electromagnetic Fields in Mechatronics, Electrical and Electronic Engineering (ISEF 2005)*, Baiona (Spain), September 15-17, 2005
-- **EMANT: integration of GiD and Kratos, open and flexible computational tools**<br/>R. Otin, J. Mora, and E. Oñate<br/>*IEEE/ACES International Conference on Wireless Communications and Applied Computational Electromagnetics*, Honolulu (Hawaii, USA), April 3-7, 2005<br/>[Paper](https://drive.google.com/file/d/1FdyJNrFOyXS0vTXCOesxX7--iU-D1enx/view?usp=sharing)
-
-</details>
-
-<details>
-<summary><b>🧪 Projects and technical reports</b></summary>
-
-**⚛️ Nuclear fusion engineering**
-
-- **Inverse force reconstruction algorithms for ITER disruption events**<br/>D. Iglesias, R. Otin, and A. Tallarigo<br/>ITER_D_TL9N7R, 2017
-- **Impact of DEMO-relevant ferromagnetic bolts on JET performance**<br/>R. Otin, V. K. Thompson, and P. J. Lomas<br/>EAG16-T019, 2016
-- **New design proposals for the JET ITER-like antenna electric contacts**<br/>V. K. Thompson and R. Otin<br/>FIVER_ST_1500_D001, 2015
-- **Induced electromagnetic loads on rectangular plates in nuclear fusion scenarios**<br/>R. Otin<br/>EAG15-T018, 2015<br/>[Tech report](https://drive.google.com/file/d/1MgoKbisrNDsto4n89bLzHzDiFsZznesh/view?usp=drive_link)
-- **Electrical failure analysis of MAST-U P1 coil**<br/>R. Otin, J. Last, and P. Jacquet<br/>EAG15-T015, 2015
-- **Fault analysis of JET in-vessel Mirnov coils**<br/>R. Otin, M. Tsalas, and M. Baruzzo<br/>EAG15-T014, 2015
-- **Limits of applicability of the induction-less approximation on nuclear fusion scenarios**<br/>R. Otin<br/>EAG14-T015, 2014
-
-**🧬 Bioelectromagnetics**
-
-- **Development of modelling approaches to assess internal and external exposure**<br/>E. Soudah, R. Otin, M. Spirito, F. Schettino, M. D. Migliore, N. Petroulakis, A. Laromaine, P. Alonso, M. Velghe, and Y. Feldman<br/>Project NextGEM HORIZON-HLTH-2021-ENVHLTH-02-01, Deliverable 3.6, September 2024<br/>[NextGEM](https://www.nextgem.eu/)
-- **Electromagnetic field exposure assessment of TIG-AC and CD stud welding in accordance with the EU Directive 2013/35/EU**<br/>R. Otin and R. Salmon<br/>EAG17-T004, 2017<br/>[Tech report](https://drive.google.com/open?id=0B4Eur-MHBhw2cUhuU3p1MEJadTQ)
-- **ERMES: Numerical tool for SAR computations**<br/>R. Otin<br/>CIMNE IT-584, 2009<br/>[Tech report](https://drive.google.com/open?id=0B4Eur-MHBhw2WEc0RThxQVVlcUE)
-- **Numerical study of the thermal effects induced by a RFID antenna in vials of blood plasma**<br/>R. Otin<br/>CIMNE IT-583, 2009<br/>[Tech report](https://drive.google.com/open?id=0B4Eur-MHBhw2NWg3NS1sSVdLc3M)
-- **Specific absorption rate computational tool for SMART**<br/>R. Otin<br/>Project SMART ANTENNAS (SMart Antennas system for Radio Transceivers), European Commission, EUREKA PIDEA+ 04-1612005-2008, July 2005 - September 2008<br/>[Poster](https://drive.google.com/open?id=0B4Eur-MHBhw2YUgyQjdxUll3VGs)
-
-**📡 Electromagnetic compatibility**
-
-- **Use of ERMES in quantum computing**<br/>F. Chaudry, R. Otin, R. Macdonald, J. Paterson, and S. Aria<br/>UKAEA KAGF Project 10083751, July 2024
-- **Electromagnetic modeling of braided wire shields**<br/>R. Otin, H. Schippers, J. Verpoorte, and R. Isanta<br/>Project HIRF SE (High Intensity Radiated Fields Synthetic Environment), European Commission, FP7 ACP7-GA-2008-205294, December 2008 - May 2013<br/>[Poster](https://drive.google.com/open?id=0B4Eur-MHBhw2ajZrQ1J4cGlFaFE)
-- **A CAD tool for the electromagnetic modeling of braided wire shields**<br/>R. Otin and R. Isanta<br/>CIMNE IT-639, 2013<br/>[Tech report](https://drive.google.com/open?id=0B4Eur-MHBhw2Nm12WldpTDJQU2c)
-- **Project NET-EMC: Numerical simulation report (CIMNE)**<br/>X. Roca, M. Coma, R. Otin, and J. Mora<br/>CIMNE IT-628, 2012<br/>[Tech report](https://drive.google.com/open?id=0B4Eur-MHBhw2UC1iZjRnbzc1MFk)
-- **Interfase GiD per a la generació paramètrica de geometries trenades per a l'apantallament de cables coaxials**<br/>R. Mendez, R. Isanta, R. Otin, and O. Fruitos<br/>CIMNE IT-594, 2009
-
-**🔨 Electromagnetic forming**
-
-- **Electromagnetic metal forming**<br/>R. Otin, R. Mendez, and O. Fruitos<br/>CIMNE IT-618, 2011<br/>[Tech report](https://drive.google.com/open?id=0B4Eur-MHBhw2aVFNRnBlUDZLeU0)
-- **Metodología para la simulación de procesos electromagnético-mecánicos acoplados. Simulaciones 3D y validaciones experimentales preliminares**<br/>R. Mendez, A. Ferriz, O. Fruitos, and R. Otin<br/>CIMNE IT-568, 2009
-- **Metodología para la simulación de procesos electromagnéticos mecánicos acoplados. Informe de avances**<br/>R. Mendez, A. Ferriz, R. Otin, and O. Fruitos<br/>CIMNE IT-536, 2008
-
-**💻 Software development**
-
-- **ERMES 20.0 user manual**<br/>R. Otin<br/>UKAEA, 2024<br/>[Tech report](https://drive.google.com/file/d/1-fhMH16AB_WM7tILIwHboVMs1uRgUNcm/view?usp=drive_link)
-- **Description and user guide of ERMES v7.0**<br/>R. Otin<br/>CIMNE IT-633, 2013<br/>[Tech report](https://drive.google.com/open?id=0B4Eur-MHBhw2TUgtTE5HcHBIR0U)
-- **ERMES user guide**<br/>R. Otin<br/>CIMNE IT-617, 2011<br/>[Tech report](https://drive.google.com/open?id=0B4Eur-MHBhw2UUJUN1VPVFJRaEk)
-- **Open tools for electromagnetic simulation programs**<br/>J. Mora, R. Otin, P. Dadvand, E. Escolano, M. A. Pasenau, and E. Oñate<br/>CIMNE PI-273, 2005
-
-</details>
+- 📄 [Journal articles and proceedings](https://ruben-otin.blogspot.com/2016/08/ruben-otin-articles-ruben-otin-april-19.html)
+- 🎤 [Conferences](https://ruben-otin.blogspot.com/2016/08/ruben-otin-conferences-ruben-otin-april.html)
+- 🧪 [Projects and technical reports](https://ruben-otin.blogspot.com/2015/04/ruben-otin-projects-ruben-otin-april-19.html)
 
 ---
 
@@ -525,7 +422,7 @@ Works on ERMES, computational electromagnetics and nuclear fusion engineering. T
 
 ## ⚖️ License
 
-ERMES 20.0.5 source code, binaries and interface are released under the **2-clause BSD license**. The executables also contain third-party open-source components ( METIS / GKlib under Apache-2.0, and the compiler runtime libraries ); their licenses are in `ERMES_20.0.5/ERMES.gid/execs/licenses`.
+ERMES 20.0.6 source code, binaries and interface are released under the **2-clause BSD license**. The executables also contain third-party open-source components ( METIS / GKlib under Apache-2.0, and the compiler runtime libraries ); their licenses are in `ERMES_20.0.6/ERMES.gid/execs/licenses`.
 
 <details>
 <summary>Full license text</summary>
@@ -583,5 +480,5 @@ Earlier ERMES versions, including their executables, manuals and examples, remai
 - 🌐 [ruben-otin.blogspot.com](https://ruben-otin.blogspot.com)
 
 <div align="center">
-<sub>ERMES 20.0.5 · October 2026</sub>
+<sub>ERMES 20.0.6 · December 2026</sub>
 </div>

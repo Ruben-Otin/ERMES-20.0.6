@@ -61,7 +61,7 @@ VALUE: cold_plasma
 STATE: HIDDEN
 QUESTION: Geometry_extrapolation#CB#(Flat_1D,Curved,Full_3D,Tensor)
 VALUE: Flat
-HELP: Plasma geometry extrapolation types:\n \n- 'Flat_1D': a 1D measurement line is read from the files specified in the 'ne_file_path' and 'Be_file_path' fields. \n    The 1D line is extrapolated into the 3D geometry by extrusion in the toroidal direction and with a curvature \n    in the poloidal direction defined by the 'Poloidal_ne_curvature' and 'Poloidal_Be_curvature' fields. The first \n    point of the 1D measurement line is placed at the coordinates specified in the 'L1_00_XYZ' fields.\n    The values of 'ne' and 'Be' outside the defined line will correspond to those at the endpoints of the line.\n \n- 'Curved': a 1D measurement line is read from the files specified in the 'ne_file_path' and 'Be_file_path' fields. \n    The 1D line is extrapolated into the 3D geometry by extrusion, applying a poloidal curvature defined by \n    the 'Poloidal_ne_curvature' and 'Poloidal_Be_curvature' fields, and a toroidal curvature determined by the \n    distance to the tokamak centre. The tokamak centre coordinates are specified in the 'TK_00_XYZ' fields. \n    The first point of the 1D measurement line is placed at the coordinates defined in the 'L1_00_XYZ' fields.\n    The values of 'ne' and 'Be' outside the defined line will correspond to those at the endpoints of the line.\n \n- 'Full_3D': pointwise nodal 3D distributions are read from the files specified in the fields 'ne_file_path' and \n    'Be_file_path'. The density and field distributions are applied directly to the 3D geometry node-by-node. \n    The folder '\\Documents\\Plasma_Files' contains practical examples of Python scripts to transform EQDSK \n    equilibrium plasma files into the required format.\n \n- 'Tensor': a permittivity tensor defined in the binary file 'Tensor_K_CPGE.bin' is applied to the mesh nodes.\n    This tensor make use of the density and magnetic field 3D data specified in the files 'ne_file_path' and \n    'Be_file_path'. The tensor components must be relative to the vacuum permittivity and defined in the Be \n    field coordinate system. The tensor file must be saved in the problem folder. An example of the required \n    file format can be found in the '\\Documents\\Plasma_Files\\Python_Scripts' directory.\n
+HELP: Plasma geometry extrapolation types:\n \n- 'Flat_1D': a 1D measurement line is read from the files specified in the 'ne_file_path' and 'Be_file_path' fields. \n    The 1D line is extrapolated into the 3D geometry by extrusion in the toroidal direction and with a curvature \n    in the poloidal direction defined by the 'Poloidal_ne_curvature' and 'Poloidal_Be_curvature' fields. The first \n    point of the 1D measurement line is placed at the coordinates specified in the 'L1_00_XYZ' fields.\n    The values of 'ne' and 'Be' outside the defined line will correspond to those at the endpoints of the line.\n \n- 'Curved': a 1D measurement line is read from the files specified in the 'ne_file_path' and 'Be_file_path' fields. \n    The 1D line is extrapolated into the 3D geometry by extrusion, applying a poloidal curvature defined by \n    the 'Poloidal_ne_curvature' and 'Poloidal_Be_curvature' fields, and a toroidal curvature determined by the \n    distance to the tokamak centre. The tokamak centre coordinates are specified in the 'TK_00_XYZ' fields. \n    The first point of the 1D measurement line is placed at the coordinates defined in the 'L1_00_XYZ' fields.\n    The values of 'ne' and 'Be' outside the defined line will correspond to those at the endpoints of the line.\n \n- 'Full_3D': pointwise nodal 3D distributions are read from the files specified in the fields 'ne_file_path' and \n   'Be_file_path'. The density and field distributions are applied directly to the 3D geometry node-by-node. \n    The folder '\\Documents\\Plasma_Scripts' contains practical examples of Python scripts for converting \n    EQDSK equilibrium plasma files into the required format.\n \n- 'Tensor': a permittivity tensor defined in the binary file 'Tensor_K_CPGE.bin' is applied to the mesh nodes.\n    This tensor make use of the density and magnetic field 3D data specified in the files 'ne_file_path' and \n   'Be_file_path'. The tensor components must be relative to the vacuum permittivity and defined in the Be \n    field coordinate system. The tensor file must be saved in the problem folder. An example of the required \n    file format can be found in the '\\Documents\\Plasma_Scripts' directory.\n
 QUESTION: Poloidal_ne_curvature
 VALUE: 0.0
 HELP: Poloidal curvature applied to 'ne' density profile in the 'Flat_1D' and 'Curved' modes.\nThe centre of curvature is located at a distance equal to the 'Poloidal_ne_curvature' from \nthe first point of the 1D measurement line. The first point of the 1D measurement line \nis located at the coordinates specified in the 'L1_00_XYZ' fields.
@@ -105,10 +105,10 @@ QUESTION: ______#CB#(_)
 VALUE: 
 QUESTION: ne_file_path
 VALUE: ..\Electron_Density_Data.dat
-HELP: Electron density data file path.\nCheck examples of file formats in the problemtype folder: '\\Documents\\Plasma_Files'.
+HELP: Electron density data file path.
 QUESTION: Be_file_path
 VALUE: ..\Bext_Field_Data.dat
-HELP: Applied external static B field data file path.\nCheck examples of file formats in the problemtype folder: '\\Documents\\Plasma_Files'.
+HELP: Applied external static B field data file path.
 TITLE: Species_densities
 QUESTION: H1_1+_/_ne
 VALUE: 0.0
@@ -440,13 +440,18 @@ NUMBER: 9 MATERIAL: Robin_coefficients_Gauss_beam
 QUESTION: property
 VALUE: Robin_coeffs_Gauss_beam
 STATE: HIDDEN
+QUESTION: GB_port_match#CB#(Matched,Standard)
+VALUE: Matched
+HELP: Gaussian beam port surface matching options:\n\n- Matched: the absorbing term is matched to the beam direction on each face, so \n   that a wave returning along the beam or its mirror direction leaves the port without \n   reflection. Faces more than 60 deg from the beam direction change to "Standard" \n   automatically ( a warning is printed ).\n\n- Standard: the first-order absorbing condition, exact only when the beam meets \n   the port face at normal incidence. At an angle theta to the face normal, it reflects \n   tan( theta / 2 )^2 in amplitude.\n
+QUESTION: ___________________#CB#(_)
+VALUE: 
 QUESTION: GB_module_E_par
 VALUE: 0.0
 HELP: Module of the electric field parallel to the polarization vector at the waist centre.
 QUESTION: GB_phase_E_par
 VALUE: 0.0
 HELP: Phase of the electric field parallel to the polarization vector at the waist centre.
-QUESTION: ___________________#CB#(_)
+QUESTION: ____________________#CB#(_)
 VALUE: 
 QUESTION: GB_module_E_per
 VALUE: 0.0
@@ -454,7 +459,7 @@ HELP: Module of the electric field perpendicular to the polarization and wave ve
 QUESTION: GB_phase_E_per
 VALUE: 0.0
 HELP: Phase of the electric field perpendicular to the polarization and wave vectors at the waist centre.
-QUESTION: ____________________#CB#(_)
+QUESTION: _____________________#CB#(_)
 VALUE: 
 QUESTION: GB_radius_par
 VALUE: 0.0
@@ -462,7 +467,7 @@ HELP: Gaussian beam waist radius in the direction parallel to the polarization v
 QUESTION: GB_radius_per
 VALUE: 0.0
 HELP: Gaussian beam waist radius in the direction perpendicular to the polarization and \nwave vectors. For 2D models (geometry invariant in one direction, e.g. a thin slab \nwith symmetry conditions), set the radius of the invariant direction to a value much \nlarger than the model (e.g. 1e3): the beam is then uniform in that direction and |E| \nat the waist equals the given module.
-QUESTION: _____________________#CB#(_)
+QUESTION: ______________________#CB#(_)
 VALUE: 
 QUESTION: GB_00_X
 VALUE: 0.0
@@ -473,7 +478,7 @@ HELP: Y coordinate of the centre of the Gaussian beam waist.
 QUESTION: GB_00_Z
 VALUE: 0.0
 HELP: Z coordinate of the centre of the Gaussian beam waist.
-QUESTION: ______________________#CB#(_)
+QUESTION: _______________________#CB#(_)
 VALUE: 
 QUESTION: GB_polarization_X
 VALUE: 0.0
@@ -484,7 +489,7 @@ HELP: Y component of the polarization vector.
 QUESTION: GB_polarization_Z
 VALUE: 0.0
 HELP: Z component of the polarization vector.
-QUESTION: _______________________#CB#(_)
+QUESTION: ________________________#CB#(_)
 VALUE: 
 QUESTION: GB_wave_vector_X
 VALUE: 0.0
@@ -588,7 +593,7 @@ QUESTION: property
 VALUE: FDJaxisymm
 STATE: HIDDEN
 QUESTION: Ja
-VALUE: 1e6
+VALUE: 1e3
 HELP: Modulus of the angular component of the axisymmetric electric current density vector (A/m^2).\nThe current density is axisymmetric with respect to the axis AX_axis_XYZ with centre of curvature on AX_00_XYZ.
 QUESTION: Pha
 VALUE: 0.0
@@ -959,12 +964,12 @@ QUESTION: IRBCS_ID
 VALUE: 9.0
 END MATERIAL
 BOOK:IHL_materials
-NUMBER: 52 MATERIAL: Coil
+NUMBER: 52 MATERIAL: Plate
 QUESTION: property
 VALUE: ihl_material
 STATE: HIDDEN
 QUESTION: Electric_conductivity_real
-VALUE: 0.0
+VALUE: 1e6
 HELP: Real part of the electric conductivity for isotropic homogeneous linear materials (S/m).
 QUESTION: Electric_conductivity_img
 VALUE: 0.0
@@ -972,7 +977,7 @@ HELP: Imaginary part of the electric conductivity for isotropic homogeneous line
 QUESTION: _#CB#(_)
 VALUE: 
 QUESTION: Electric_permittivity_real
-VALUE: 1.0
+VALUE: 1.1
 HELP: Real part of the relative electric permittivity for isotropic homogeneous linear materials.
 QUESTION: Electric_permittivity_img
 VALUE: 0.0
@@ -986,12 +991,12 @@ QUESTION: Magnetic_permeability_img
 VALUE: 0.0
 HELP: Imaginary part of the relative magnetic permeability for isotropic homogeneous linear materials.
 END MATERIAL
-NUMBER: 53 MATERIAL: Plate
+NUMBER: 53 MATERIAL: Coil
 QUESTION: property
 VALUE: ihl_material
 STATE: HIDDEN
 QUESTION: Electric_conductivity_real
-VALUE: 1e6
+VALUE: 0.0
 HELP: Real part of the electric conductivity for isotropic homogeneous linear materials (S/m).
 QUESTION: Electric_conductivity_img
 VALUE: 0.0

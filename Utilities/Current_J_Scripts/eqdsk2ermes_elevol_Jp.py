@@ -17,7 +17,7 @@ from scipy.interpolate import UnivariateSpline, RectBivariateSpline
 ## Input file names
 ###############################################################################
 
-EQDSK_File = './EQDSK_Samples/mast-u-sample.eqdsk';
+EQDSK_File = '../../Plasma_Scripts/EQDSK_Samples/mast-u-sample.eqdsk';   # sample in Documents/Plasma_Scripts
 
 ###############################################################################
 
@@ -344,7 +344,7 @@ interp_psirz2dnorm = RectBivariateSpline(
 
 for i in range(int(nw)): 
     for j in range(int(nh)): 
-        Fgrid[i,j] = interp_rBphi( interp_psirz2dnorm( Rgrid[i], Zgrid[j] ) ) / mu_0
+        Fgrid[i,j] = interp_rBphi( interp_psirz2dnorm.ev( Rgrid[i], Zgrid[j] ) ) / mu_0
         
 interp_Fgrid = RectBivariateSpline(
     Rgrid,
@@ -392,8 +392,8 @@ interp_ffprim = UnivariateSpline(
 
 for i in range(int(nw)):
     for j in range(int(nh)):
-        J_T[i,j] = ( interp_pprime( interp_psirz2dnorm( Rgrid[i], Zgrid[j] ) ) * ( Rgrid[i] ) + 
-                     interp_ffprim( interp_psirz2dnorm( Rgrid[i], Zgrid[j] ) ) / ( Rgrid[i] * mu_0 ) );
+        J_T[i,j] = ( interp_pprime( interp_psirz2dnorm.ev( Rgrid[i], Zgrid[j] ) ) * ( Rgrid[i] ) + 
+                     interp_ffprim( interp_psirz2dnorm.ev( Rgrid[i], Zgrid[j] ) ) / ( Rgrid[i] * mu_0 ) );
 
 ###############################################################################
 ## Transform Fr, Fz, Ft to cartesian Fx, Fy, Fz

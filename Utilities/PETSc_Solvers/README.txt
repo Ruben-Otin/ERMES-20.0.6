@@ -1,5 +1,5 @@
 ************************************************************************************
-* ERMES 20.0.5 - ERMES-PETSc interface
+* ERMES 20.0.6 - ERMES-PETSc interface
 ************************************************************************************
 
 ERMESPETScSolver reads the ERMES linear system A Xo = B directly and in parallel,

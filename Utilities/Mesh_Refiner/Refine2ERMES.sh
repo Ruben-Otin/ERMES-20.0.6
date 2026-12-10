@@ -65,7 +65,7 @@ DEF_PROBLEM_NAME=MyProblemName               # GiD project name without ".gid"
 DEF_PROBLEM_FOLDER=/path_to_work/Folder      # folder that CONTAINS <name>.gid
 
 DEF_REFINER=/path_to/mesh_refiner.py         # full path of the refiner script
-DEF_ERMES_EXE=/path_to/ERMES_20.0.5.exe      # full path of the ERMES executable
+DEF_ERMES_EXE=/path_to/ERMES_20.0.6      # full path of the ERMES executable
 
 DEF_MODE=levels                              # levels | ps
 DEF_LEVEL=2                                  # edge divisions (<= 1: no refinement)

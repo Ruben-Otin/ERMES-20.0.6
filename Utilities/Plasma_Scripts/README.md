@@ -4,10 +4,11 @@ Scripts to turn an EFIT G-EQDSK equilibrium plus kinetic profiles into input
 for the Scotty beam tracer and into ERMES cold-plasma models (MAST-U DBS
 benchmark), and to build and run the ERMES model with GiD.
 
-Part of the ERMES 20.0.5 Utilities (section 9 of `Utilities/README.txt`).
-Requires ERMES 20.0.5 (problemtype `ERMES_20.0.5`): the GiD batch files use
-its solver options and the scripts rely on its exit status and input checks
-(see [ERMES 20.0.5](#ermes-2005)).
+Part of the ERMES 20.0.6 GiD problemtype, folder `Documents/Plasma_Scripts`.
+Requires ERMES 20.0.6 (problemtype `ERMES_20.0.6`): the GiD batch files enter
+the problem data and the Gaussian beam material field by field, in the order of
+the 20.0.6 problemtype (with `Imp_J_charge`, `Power_balance` and `GB_port_match`, which
+20.0.5 does not have), and the scripts rely on its exit status and input checks (see [ERMES 20.0.6](#ermes-2006) and [ERMES 20.0.5](#ermes-2005)).
 
 ## Files
 
@@ -18,11 +19,12 @@ its solver options and the scripts rely on its exit status and input checks
 | `eqdsk_to_ermes_simp.py` | Minimal EQDSK → ERMES plasma files (`ne_<name>.dat`, `Be_<name>.dat`), no turbulence. |
 | `eqdsk_to_ermes_turb.py` | EQDSK → ERMES plasma files with optional turbulence and blobs. Front end of `torbeam_to_ermes.py`; also provides `Generate_Plasma_Files`, `Get_Point_Equilibrium_Data` and `Get_Pcrtc_Equilibrium_Data` for `problem_generator.py`. |
 | `torbeam_to_ermes.py` | Engine: mesh reading, fields at the nodes, turbulence, blobs/holes, check plot. Standalone it reads a Scotty/TORBEAM topfile (default) or an EQDSK; every parameter can be set on the command line. |
-| `problem_generator.py` | Builds the 2D ERMES model: beam direction and O-mode polarisation, GiD batch file, GiD meshing, plasma files, ERMES run. |
-| `utilities.py` | Geometry, GiD batch-file writer (including the ERMES solver choice), O-mode polarisation, GiD node reader, (R, φ, Z) → (x, y, z) transform. |
+| `problem_generator.py` | Builds the 2D ERMES model: beam direction and O- or X-mode polarisation, GiD batch file, GiD meshing, plasma files, ERMES run. Case parameters from the command line or from the defaults in the script. |
+| `utilities.py` | Geometry, GiD batch-file writer (including the ERMES solver choice and the matched Gaussian-beam port), O- and X-mode polarisation, GiD node reader, (R, φ, Z) → (x, y, z) transform. |
 | `permittivity_tensor.py` | Cold-plasma tensor K at every node → `Tensor_K_CPGE.bin` for the ERMES "Tensor" option. |
 | `batch_script.sh` | SLURM job: `problem_generator.py` (GiD + plasma files) then ERMES. |
 | `EQDSK_Samples/` | `mast-u-sample.eqdsk`; `rho_flux.txt` (ρ_pol = √ψ_N, 0 → 1.3), `rho_ne.txt` (n_e, m⁻³), `rho_te.txt` (T_e, eV), all 1-column with 2000 points. |
+| `Plasma_Samples/` | Examples of the ERMES plasma file formats: `ne_sample_1D.dat`, `Be_sample_1D.dat` (1D profiles) and `ne_sample_3D.dat`, `Be_sample_3D.dat` (Full 3D, one line per mesh node). See the section "Cold plasma files" of the ERMES manual. |
 
 ### Dependencies between scripts
 
@@ -49,23 +51,33 @@ current from Ampère's law) and saves check plots. Settings for Scotty's
 `beam_me_up()` are in the script docstring.
 
 **3. Full ERMES model.** Set the beam, geometry and `Plasma_Options` in
-`problem_generator.py` and run it. Steps:
+`problem_generator.py` and run it, either without arguments (defaults at the
+top of the script) or with the case parameters on the command line:
+
+```
+python3 problem_generator.py FREQ TOR POL EPOL MESH ETYP [SOLV]
+python3 problem_generator.py 28e9 20 20 X 0.003 RME_1st Direct_solver
+```
+
+(`EPOL` = `O` or `X`). Steps:
 
 1. `k0` from the toroidal/poloidal angles (`gu.Calculate_WaveVector`);
 2. B at the critical density along the beam (`e2e.Get_Pcrtc_Equilibrium_Data`)
-   → O-mode polarisation (`gu.Calculate_O_Mode`);
+   → O- or X-mode polarisation (`gu.Calculate_O_Mode`, `gu.Calculate_X_Mode`);
 3. GiD batch file `BatchFiles/<Problem_Name>.bch` (`gu.Write_GiD_bch_File_2D`)
    → GiD creates, meshes and writes `<Problem_Name>.gid/`;
 4. plasma files `Plasma/ne_<id>.dat`, `Plasma/Be_<id>.dat` at the mesh nodes
    (`e2e.Generate_Plasma_Files`);
 5. ERMES, output in `<Problem_Name>.gid/<Problem_Name>.info`.
 
-Names: `Problem_Name = MASTU-2D-t<tor>_p<pol>`, plasma id `2D-t<tor>_p<pol>`.
+Names: `Problem_Name = MASTU-2D-t<tor>_p<pol>_e<O|X>`, plasma id
+`2D-t<tor>_p<pol>_e<O|X>` (angles written with `%g`, e.g. `t20_p20_eO`).
 The GiD/ERMES executables are chosen by platform (Windows or Linux) at the
 top of the script; the environment variables `GID_EXE`, `ERMES_EXE` override
 them and `RUN_GID=0` / `RUN_ERMES=0` skip those steps. If ERMES stops with an
-error (non-zero exit status in 20.0.5) the script raises an exception; the
-error message is in the `.info` file.
+error (non-zero exit status since 20.0.5) or its linear solver does not
+converge (exit status 2 since 20.0.6) the script raises an exception; the
+messages are in the `.info` file.
 
 Solver (written in the GiD problem data by `gu.Write_GiD_bch_File_2D`):
 
@@ -73,14 +85,15 @@ Solver (written in the GiD problem data by `gu.Write_GiD_bch_File_2D`):
 PSettings.Solver   = 'Direct_solver'             # ERMES internal sparse direct solver
 # PSettings.Solver = 'External_solver'           # then also:
 PSettings.SolvName = 'bash'                      # Windows: 'wsl' with SolvFile = 'bash <path>'
-PSettings.SolvFile = '../PETSc/ERMES2PETSc.sh'   # PETSc_Solvers/ERMES2PETSc.sh
+PSettings.SolvFile = '../PETSc/ERMES2PETSc.sh'   # path relative to the problem folder
 ```
 
 `Direct_solver` (new in ERMES 20.0.5) needs nothing else and suits the 2D
 models of this script; it prints the predicted memory and stops if the
 problem does not fit. For large models use `External_solver` with
-`Utilities/PETSc_Solvers/ERMES2PETSc.sh` (adapt the relative path to where
-that script is).
+`ERMES2PETSc.sh` of the problemtype folder `External_Solvers/PETSc_Solvers`
+(ERMES runs it from the problem folder: adapt `SolvFile` to where the script
+is).
 
 The same `Plasma_Options` are used for the polarisation and for the plasma
 files, so both always see the same field, e.g.
@@ -103,10 +116,10 @@ Any parameter of `torbeam_to_ermes.py` can be given here.
 damping and ion species in `permittivity_tensor.py` and run it.
 
 **6. Cluster.** `sbatch batch_script.sh`. It runs `problem_generator.py` with
-`RUN_ERMES=0` and the cluster GiD path, then runs ERMES itself and stops with
-an error message if ERMES fails (so it can be chained with
-`sbatch --dependency=afterok`). `PROBLEM_NAME` in the script must match
-`Problem_Name`.
+the case parameters set in the script, `RUN_ERMES=0` and the cluster GiD path,
+then runs ERMES itself and stops with an error message if ERMES fails (so it
+can be chained with `sbatch --dependency=afterok`). `PROBLEM_NAME` is built
+from the same parameters, as `Problem_Name` in `problem_generator.py`.
 
 ## Output files
 
@@ -168,10 +181,41 @@ the separatrix), `blob_width_r` / `blob_width_b`, `blob_decay_length`,
 
 Full description of both models: docstring of `torbeam_to_ermes.py`.
 
+## ERMES 20.0.6
+
+Changes in ERMES 20.0.6 that affect these scripts (full list:
+`RELEASE_NOTES_20.0.6.txt`):
+
+* **Imp_J_charge field.** New problem data field after the element type; the
+  batch file written by `utilities.Write_GiD_bch_File_2D` gives it the value
+  `Off` ( the charge of the impressed currents is not used here ). Batch files
+  written by older versions of the scripts shift every later field by one.
+* **Exit status 2.** An internal iterative solver that reaches the maximum
+  number of iterations still writes the fields, but ERMES ends with exit
+  status 2. `problem_generator.py` raises an exception saying that the linear
+  solver did not converge; `batch_script.sh` stops and prints the status. Not
+  relevant with `Direct_solver` or `External_solver`.
+* **Imported tensor and Hermitian storage.** If the tensor written by
+  `permittivity_tensor.py` is not Hermitian (lossy) and the storage is
+  `Herm-Full` / `Herm-Symm`, ERMES switches to `Full_matrix` with a warning
+  (it solved a wrong compressed system before).
+* **CODATA 2022 constants.** ERMES and `permittivity_tensor.py` use the same
+  CODATA 2022 values (ε0, μ0, me, u); the change from CODATA 2018 is about 1e-9
+  relative. Old `Tensor_K_CPGE.bin` files remain valid.
+* **Matched Gaussian-beam port.** The Gaussian beam material has the new first
+  field `GB_port_match` (`Matched`, the default, or `Standard`).
+  `utilities.Write_GiD_bch_File_2D` writes `Matched`: the port absorbs the
+  waves that return to it obliquely (reflected by the plasma) much better than
+  the first-order condition of 20.0.5 (`Standard`). Results of
+  `problem_generator.py` models change with respect to 20.0.5 for that reason.
+  Write `Standard` in `utilities.py` to reproduce 20.0.5 runs.
+* Otherwise the Gaussian beam models of `problem_generator.py` are not affected
+  by the result changes of 20.0.6 (sweeps, ports, voltages, LL2P, A-φ sources).
+
 ## ERMES 20.0.5
 
-Changes in ERMES 20.0.5 that affect these scripts (full list:
-`RELEASE_NOTES_20.0.5.txt`):
+Changes in ERMES 20.0.5 that affect these scripts (full list: 20.0.5 section
+of `RELEASE_NOTES_20.0.6.txt`):
 
 * **Gaussian beam amplitude.** The beam normalization is now the correct one
   for a 3D beam (20.0.4 overestimated the field away from the waist by
@@ -218,7 +262,7 @@ Changes in ERMES 20.0.5 that affect these scripts (full list:
 
 * New scripts: `eqdsk_to_ermes_turb.py` (turbulence, blobs, private-flux
   region), `torbeam_to_ermes.py` (engine, topfile or EQDSK input),
-  `eqdsk_to_ermes_simp.py`, and `eqdsk_to_scotty.py` (also in `Scotty_GiD`).
+  `eqdsk_to_ermes_simp.py`, and `eqdsk_to_scotty.py`.
   `eqdsk2ermes_plasma_files.py` is replaced by `eqdsk_to_ermes_simp.py`.
 * z is now the tokamak axis everywhere (see Conventions) and the toroidal
   field follows the EQDSK sign by default.

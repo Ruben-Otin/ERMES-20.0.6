@@ -8,7 +8,7 @@
 Mescape Files New No escape escape escape escape 
 data defaults ProblemType UNKNOWN 
 
-Mescape Data Defaults ProblemType yes ERMES_20.0.5/ERMES 
+Mescape Data Defaults ProblemType yes ERMES_20.0.6/ERMES 
 escape escape escape escape escape escape 
 
 Mescape Files SaveAs -alsoresults:0 -geoversion:current -- 
@@ -45,6 +45,7 @@ Mescape Data Materials NewMaterial
 Robin_coefficients_Gauss_beam 
 Robin_coefficients_Gauss_beam Yes 
 Robin_coeffs_Gauss_beam 
+Matched { } 
 0.582700 -1.570796 { } 
 -0.702357 -3.141593 { } 
 0.047120 0.047120 { } 
@@ -73,6 +74,7 @@ escape
 
 Mescape Data ProblemData Cold_plasma 3D { } 
 {RME_1st} 
+Off 
 Off { } On Off Off { } 
 Nodes Off Release m 1.0 1e-9 { } 
 Area_weighted On On { } 
@@ -81,8 +83,8 @@ Off Binary 1 2.8e+10 { }
 0 0.0 1.0 { } 0 1e9 3e9 0.1e9 { } 
 External_solver { } { } 8 1e-3 1 
 Diagonal 1e6 1e6 250 250 Nil_vector Final_step { } { } 
-{wsl} {../PETSc/win2wsl.sh >> SolverInfo.info} 
-1 0 0 0 1 0 0 {Time step} T T/32 
+{wsl} {bash ../PETSc/ERMES2PETSc.sh} 
+1 0 0 0 1 0 0 0 {Time step} T T/32 
 0 0 0 0 1 1 1 0 0 0 0 1 1 1 1 0 1 0 
 
 Mescape Files Save 

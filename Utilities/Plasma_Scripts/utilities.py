@@ -1,7 +1,7 @@
 ###############################################################################
 # utilities.py
 #
-# Helper functions for problem_generator_v2.py and eqdsk_to_ermes_simp.py:
+# Helper functions for problem_generator.py and eqdsk_to_ermes_simp.py:
 #
 #   - geometry       : Rot3DAxis_rad/_dgr, Calculate_WaveVector,
 #                      LineSphere_Intersect, Angle_Between_Vectors,
@@ -368,8 +368,8 @@ class ProblemSettings:
     
     Frequency = 28e9;
     
-    SolvName = 'python3';
-    SolvFile = '../PETSc/ERMES2PETSc.py'; 
+    SolvName = 'bash';
+    SolvFile = '../PETSc/ERMES2PETSc.sh'; 
 
 ###############################################################################
 
@@ -405,7 +405,7 @@ def Write_GiD_bch_File_2D(GiDFileName,
     File.write('data defaults ProblemType UNKNOWN \n\n');
     
     # Load problem type
-    File.write('Mescape Data Defaults ProblemType yes ERMES_20.0.5/ERMES \n');
+    File.write('Mescape Data Defaults ProblemType yes ERMES_20.0.6/ERMES \n');
     File.write('escape escape escape escape escape escape \n\n');
     
     # Save file
@@ -454,6 +454,7 @@ def Write_GiD_bch_File_2D(GiDFileName,
     File.write('Robin_coefficients_Gauss_beam \n');
     File.write('Robin_coefficients_Gauss_beam Yes \n');
     File.write('Robin_coeffs_Gauss_beam \n');
+    File.write('Matched { } \n'); 
     File.write('%.6f %.6f { } \n'      % (GBeam.modEpar,GBeam.phaEpar));
     File.write('%.6f %.6f { } \n'      % (GBeam.modEper,GBeam.phaEper));
     File.write('%.6f %.6f { } \n'      % (GBeam.Rpar,GBeam.Rper));
@@ -484,6 +485,7 @@ def Write_GiD_bch_File_2D(GiDFileName,
     # Problem settings
     File.write('Mescape Data ProblemData Cold_plasma 3D { } \n');
     File.write('{%s} \n' % (PSettings.ElemType));
+    File.write('Off \n');                                  # Imp_J_charge ( ERMES 20.0.6 )
     File.write('Off { } On Off Off { } Nodes Off Release m 1.0 1e-9 { } \n');
     File.write('Area_weighted On On { } \n');
     File.write('Manual Periodic 0.0 0.0 Off Off Off { } \n');
@@ -492,7 +494,7 @@ def Write_GiD_bch_File_2D(GiDFileName,
     File.write('{%s} { } { } 8 1e-3 1 \n' % (PSettings.Solver));
     File.write('Diagonal 1e6 1e6 250 250 Nil_vector Final_step { } { } \n');
     File.write('{%s} {%s} \n' % (PSettings.SolvName,PSettings.SolvFile));
-    File.write('1 0 0 0 1 0 0 {Time step} T T/32 \n');
+    File.write('1 0 0 0 1 0 0 1 {Time step} T T/32 \n');
     File.write('0 0 0 0 1 1 1 0 0 0 0 1 1 1 1 0 1 0 \n\n');
    
     File.write('Mescape Files Save \n\n');

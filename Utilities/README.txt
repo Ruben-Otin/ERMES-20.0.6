@@ -1,5 +1,5 @@
 ***************************************************************************************************
-* ERMES 20.0.5 - Utilities
+* ERMES 20.0.6 - Utilities
 ***************************************************************************************************
 * Ruben Otin
 *
@@ -7,10 +7,10 @@
 *
 * E-mail: ruben.otin@ukaea.uk
 *
-* Oxford (UK) - October 2026
+* Oxford (UK) - December 2026
 ***************************************************************************************************
 
-This folder contains auxiliary scripts that complement ERMES 20.0.5. They help to automate
+This folder contains auxiliary scripts that complement ERMES 20.0.6. They help to automate
 simulations on Linux and HPC clusters, solve the ERMES matrices with external solvers,
 generate files that can be imported into ERMES (plasma profiles, current sources, Robin
 boundary conditions, element matrices, beam geometry) and reduce the size of the ERMES
@@ -86,11 +86,20 @@ the ERMES mesh files of the problem (nodes "*-1.dat" and volume elements "*-4.da
 Note: by default these scripts read the EQDSK sample file from "./EQDSK_Samples/". Copy that
 folder from "Plasma_Scripts" or edit the "EQDSK_File" path.
 
+Note ( ERMES 20.0.6 ): with AV potentials and the option Problem data -> General ->
+Imp_J_charge On, ERMES includes the charge of the impressed currents ( divergence of J and
+jumps of its normal component ) and writes in the ".info" file the "charging current". The
+equilibrium current is divergence-free, but its values interpolated at the mesh nodes are not
+exactly so, and with Imp_J_charge On this discretization error enters the solution as a
+spurious charge, whose field grows at low frequency ( as 1/w, 1/w^2 relative to the inductive
+field ) and is not removed by refining the mesh. Keep Imp_J_charge Off ( the default, the
+behaviour of ERMES 20.0.5 ) for these currents. Both scripts work with NumPy 2 since 20.0.6.
+
 ***************************************************************************************************
 3-) "IRBC_Scripts"
 ***************************************************************************************************
 
-- "IRBC_Plane_Wave_v2.py" : Generates a plane wave Imported Robin Boundary Condition for
+- "IRBC_Plane_Wave.py"    : Generates a plane wave Imported Robin Boundary Condition for
                             EDG_1st and RME_1st elements. The user defines the frequency,
                             amplitude, phase, polarization, wave vector and material
                             properties of the plane wave. The script reads the mesh nodes
@@ -194,7 +203,7 @@ solution ("Vector_X_PETSc.dat") back to the ERMES format ("Vector_Xo.bin"). Comp
 - Only the Symmetric and Full-matrix storage formats are supported ( no Hermitic formats ),
   and the format is NOT detected automatically: "MatrixType" must be set in the script to
   match the ERMES storage. Remember that, with damping, ERMES replaces the Hermitian storages by
-  Full_matrix automatically ( see section 12 ).
+  Full_matrix automatically ( see section 13 ).
 - It was written for ERMES 20.0: paths quoted in the comments of the files (e.g. "../PETSc/",
   "/External_Solvers/PETSc") refer to the old folder structure and must be adapted.
 
@@ -320,6 +329,10 @@ problems and plasma files made with them must be regenerated.
                              - "rho_ne.txt"          : Electron density profile [m^-3]
                              - "rho_te.txt"          : Electron temperature profile [eV]
 
+- "Plasma_Samples"         : Examples of the ERMES plasma file formats ( "ne_sample_1D.dat",
+                             "Be_sample_1D.dat" for 1D profiles, "ne_sample_3D.dat",
+                             "Be_sample_3D.dat" for Full 3D, one line per mesh node ).
+
 ***************************************************************************************************
 10-) "Results_Filters"
 ***************************************************************************************************
@@ -416,19 +429,87 @@ Full description, workflows, conventions and output files in "Scotty_GiD/README.
 
 ***************************************************************************************************
 
-See "ERMES_20.0.5_Manual.pdf" for a description of the ERMES input/output files, imported
+See "ERMES_20.0.6_Manual.pdf" for a description of the ERMES input/output files, imported
 conditions, external solvers and batch execution used by these scripts.
 
-ERMES 20.0.5 is licensed under the open-source 2-clause BSD license. Publications resulting
+ERMES 20.0.6 is licensed under the open-source 2-clause BSD license. Publications resulting
 from the use of this software must cite the following article, which describes the program:
 
 R. Otin, "ERMES 20.0: Open-source finite element tool for computational electromagnetics in
 the frequency domain", Computer Physics Communications, Vol. 310, 109521, 2025.
 
-For more information about ERMES 20.0.5, please contact: ruben.otin.bcn@gmail.com
+For more information about ERMES 20.0.6, please contact: ruben.otin.bcn@gmail.com
 
 ***************************************************************************************************
-12-) Compatibility with ERMES 20.0.5 ( summary of all changes: RELEASE_NOTES_20.0.5.txt )
+12-) Compatibility with ERMES 20.0.6 ( summary of all changes: RELEASE_NOTES_20.0.6.txt )
+***************************************************************************************************
+
+- Exit status 2: if an internal iterative solver ( BiCG, QMR ) reaches the maximum number of
+  iterations without the true residual below the tolerance, ERMES still writes the fields but
+  ends with exit status 2 ( it returned 0 before ). The batch scripts treat it as a failure
+  and print the status ( "2 = linear solver did not converge, fields written" ),
+  "SLURM_batch.sh" reports it and continues, and "problem_generator.py" raises an exception
+  with that message. With the "External_solver" option ERMES does not iterate and this does
+  not apply.
+
+- Imported currents ( "Current_J_Scripts" ): with AV potentials and Imp_J_charge On the
+  charge of the impressed currents is included, and the charging current is written in the
+  ".info" file ( Imp_J_charge Off, the default, keeps the 20.0.5 behaviour ). See the note in
+  section 2. "eqdsk2ermes_nodal_Jp.py" and "eqdsk2ermes_elevol_Jp.py" failed with NumPy >= 2
+  ( "setting an array element with a sequence" ); corrected ( same values ).
+
+- New problem data field Imp_J_charge ( General tab, after the element type ). The GiD batch
+  files set the problem data by position, so "GiD_offscreen.bch" and the batch file written
+  by "Plasma_Scripts/utilities.py" now give its value ( Off ) after the element type. A batch
+  file written for an earlier problemtype must add it too, or every later field is shifted.
+
+- Periodic boundary conditions with a phase difference that is not a multiple of pi gave a
+  wrong field ( 80-90 % errors in tests ); corrected. The matrix written for the external
+  solvers is then in full format ( both triangles ), which the PETSc and NumPy scripts
+  detect automatically.
+
+- All the internal iterative solvers ( BiCG, QMR, full-wave and cold plasma ) print the true
+  residual ||b - Ax|| / ||b|| every "Iteration_step" iterations and stop when it is below the
+  tolerance or at the maximum number of iterations ( exit status 2 if not converged ).
+
+- "permittivity_tensor.py": a lossy ( non-Hermitian ) imported tensor with Herm-Full or
+  Herm-Symm storage is now switched to Full_matrix storage by ERMES, with a warning ( before,
+  a wrong compressed system was solved ). External solvers detect the storage as usual.
+
+- New "Build_B" solving mode: ERMES writes only the B vector ( "Vector_B_new.bin" and, with
+  imported Robin conditions, "Matrix_A_aux_*_new.bin" ) and stops. Useful to change sources
+  without rebuilding the matrix with the external solvers ( see the manual, Chapter 3 ).
+
+- Results that change ( not used by the scripts of this folder unless stated ): Gaussian beam
+  ports with GB_port_match = Matched ( see below; used by "Plasma_Scripts" ), frequency
+  sweeps with nodal elements, TE10 / TEM port S parameters on graded port meshes or with AV
+  potentials, prescribed voltages in sweeps or complex frequency mode, LL2P elements ( exact
+  quadrature of the bubble functions ), and the iterative solvers ( stop on the true residual ).
+
+- "PETSc_batch.sh" updated to the "ERMESPETScSolver" executable and its "-ermes_folder" option
+  ( the old "PETScSolver -my_folder" belonged to "PETSc_Python" ), as in the GiD package.
+
+- Gaussian beam material: new field "GB_port_match" ( Matched, the default, or Standard ), the
+  first field of the material. "Plasma_Scripts/utilities.py" and "Batch_Scripts/GiD_offscreen.bch",
+  which enter the material fields by position, now write "Matched" first: the port absorbs a
+  beam that comes back to it tilted with respect to the beam direction ( e.g. reflected by the
+  plasma ), so the results of these models change with respect to 20.0.5. Write "Standard"
+  instead to reproduce the 20.0.5 port.
+
+- Errors: cold-plasma input errors now end with exit status 1 ( 0 before ), and out of memory
+  is reported as such. The batch scripts already stop on any non-zero status.
+
+- New "Power_balance" option ( Problem data ): writes "Integrals/Power_Balance.dat" ( P_in,
+  P_out, P_abs per frequency ). Not used by the scripts of this folder.
+
+- Paths, problemtype and executable names updated to ERMES_20.0.6 in all the scripts.
+
+- Not affected: IRBC_Scripts, IVEM_Scripts, NumPy_Solvers, PETSc_Solvers, Results_Filters
+  ( the results file format is unchanged ), Scotty_GiD.
+
+***************************************************************************************************
+13-) Compatibility with ERMES 20.0.5 ( previous version; summary of all changes in the 20.0.5
+     section of RELEASE_NOTES_20.0.6.txt )
 ***************************************************************************************************
 
 The scripts were checked against the corrected ERMES source code and updated where needed:
