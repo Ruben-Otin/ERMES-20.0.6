@@ -2210,24 +2210,33 @@ namespace Kratos
     //**********************************************************************************************************************************************************
     void Modeler::Apply_Element_Boundary_Conditions( Vector<int>& HONodesId, Vector<int>& EleIdVector, Matrix< std::complex<double> >& EleStiffMatrix )
     {
+        // The PBC transforms replace each eliminated node ( Front, Right ) by its kept node ( Back, Left ) in the node list they are given.
+        // On the caller's list, that left the residual vector of the same element, transformed next with the same list, with no eliminated
+        // node to find: its rows lost the phase factor ( PBC_RowFactor ) and, on a tilted Right face with nodal elements, the rotation. The
+        // matrix is therefore transformed with a copy of the list, so that the matrix and the residual vector of an element get the same
+        // row transformation. The contact transform did the same with each contact node ( replaced by its partner ), so with nodal
+        // E-field elements the rows of the contact nodes also lost Trans(T); the copy gives them it. Both calls set EleIdVector to the
+        // same kept equation ids.
+        Vector<int> NodesId( HONodesId );
+
         // PBC conditions ( Inv(T)*A*T for a complex phase factor, = Trans(T)*A*T for a real one; see Is_PBC_NonSymmetric )
-        PBC_FrontBack_TKT( HONodesId, EleIdVector, EleStiffMatrix );
-        PBC_RightLeft_TKT( HONodesId, EleIdVector, EleStiffMatrix );
-        PBC_FrontBack_TKT( HONodesId, EleIdVector, EleStiffMatrix );
+        PBC_FrontBack_TKT( NodesId, EleIdVector, EleStiffMatrix );
+        PBC_RightLeft_TKT( NodesId, EleIdVector, EleStiffMatrix );
+        PBC_FrontBack_TKT( NodesId, EleIdVector, EleStiffMatrix );
 
         // Contact discontinuities ( Trans(T)*A*T )
-        Apply_Contact_Matrix_TKT( HONodesId, EleIdVector, EleStiffMatrix );
+        Apply_Contact_Matrix_TKT( NodesId, EleIdVector, EleStiffMatrix );
        
         // PEC, PMC conditions ( Trans(T)*A*T )
-        Apply_Rotation_To_Matrix( HONodesId, EleStiffMatrix );
+        Apply_Rotation_To_Matrix( NodesId, EleStiffMatrix );
 
         // Axisymmetric mode ( Trans(T)*A*T ) 
-		Apply_Axisymmetric_TKT( HONodesId, EleStiffMatrix );
+		Apply_Axisymmetric_TKT( NodesId, EleStiffMatrix );
 
         // Cold plasma RLP base ( Inv(T)*A*T: change of basis at a node, so any invertible row transformation gives the same solution )
         if( mColdPlasmaMode ) 
         {
-            ColdPlasma_TKT( HONodesId, EleStiffMatrix );
+            ColdPlasma_TKT( NodesId, EleStiffMatrix );
         }
     }
 
