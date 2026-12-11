@@ -393,6 +393,53 @@ GiD: `ERMES.prb` ( Problem data -> General -> `Imp_J_charge`, after the element 
   On, current crossing the face ): exact, 55 % error without the right-hand side fix. phi = 0 and pi: bitwise
   unchanged; Eddy_Currents unchanged.
 
+### Element boundary conditions: source terms of eliminated nodes ( periodic phase and rotation; nodal material contact ) (`sources/modeler.cpp`, `Modeler::Apply_Element_Boundary_Conditions`) **[results change]** ( after 20.0.6 )
+- The element routines that have both a matrix and a residual vector ( Robin faces, TE10 and TEM ports, the Dirichlet
+  residual of volume elements, imported elements ) transform the matrix first and then the residual vector, with the
+  same node list `HONodesId`. The matrix transforms replace nodes in that list: `PBC_FrontBack_TKT` and
+  `PBC_RightLeft_TKT` each eliminated node ( Front, Right ) by its kept node ( Back, Left ), and
+  `Apply_Contact_Matrix_TKT` each contact node by its partner. The residual vector's transforms, called next, then found
+  none of these nodes, so its rows did not get the transformation the matrix rows got:
+  - periodic faces with a phase difference: the source terms of the eliminated nodes were added to the kept nodes
+    without the row factor `PBC_RowFactor()`;
+  - nodal elements on a tilted ( cyclic ) Right face, at any phase including 0: the Right-face source terms were added
+    without the rotation;
+  - nodal E-field elements with a material contact ( discontinuity ) condition, with or without periodic faces: the
+    source terms of the contact nodes were added to their partners without Trans(T). With edge elements, and with AV
+    potentials, the contact condition only renumbers the unknowns, so they are not affected.
+  The last two are older than 20.0.6: 20.0.5 handles the node list in the same way ( by reading its source ).
+- In Release mode this holds for all these routines; in Build_B mode only for imported Robin elements ( the others
+  transform the residual vector alone there ). The sources without a matrix ( volume J ) were not affected.
+- Now the matrix overload of `Apply_Element_Boundary_Conditions` transforms a copy of `HONodesId`, so that the matrix
+  and the residual vector of an element get the same row transformation. `EleIdVector` ends with the same kept
+  equation ids as before. The vector overload still rewrites the caller's list; every caller transforms the matrix
+  first and none reads the list afterwards.
+- Checks, periodic ( direct solver, edge elements EDG_1st and EDG_2nd, one material, mesh sizes lambda/4 to
+  lambda/10 ): plane waves crossing phased Front-Back, Right-Left and both pairs of faces, and a 20 degree cyclic wedge
+  ( 32 cases ), against an independent solver of the same discrete problem with the phase on the source: old 1e-2 or
+  more relative L2 difference, new at most 8e-7 ( the 6-digit print of the results ). Error against the exact plane
+  wave with EDG_2nd: order between lambda/8 and lambda/10 old 1.22, 1.50 and 1.38 on three waves, new 2.01, 2.00 and
+  2.07, as without periodic faces ( 2.00, 1.99, 2.01 ); for a phase of 231 degrees across Front-Back, 0.027 old and
+  0.010 new at lambda/10 ( 0.010 without periodic faces ). The part of the old error due to the missing phase
+  converges at first order ( 1.00, 0.99, 0.99 on one wave ). Phase pi ( real row factor -1 ): the same issue and the
+  same correction ( order 1.14 old, 2.02 new ).
+- Checks, nodal ( RME_1st, and RME_2nd for the right-hand side; grid spacing lambda0/8 to lambda0/32, lambda0 the
+  vacuum wavelength ): a p-polarised plane wave at Brewster incidence from vacuum into eps_r = 4, with the plane-wave
+  Robin condition on every outer face crossing the interface. Error against the exact field at lambda0/32: old 0.032,
+  new 0.023; order between lambda0/24 and lambda0/32: old 1.51, new 1.88. The old Release right-hand side differed
+  from Build_B's in one row per contact node on the rim of the interface, and in none with eps_r = 1. A 20 degree nodal
+  cyclic wedge at phase 0: the old Release right-hand side differed from Build_B's in two rows per Right-face node on
+  a Robin face.
+- The Release right-hand side ( external solver route ) now equals the `Build_B` vector exactly, on 12 periodic and
+  9 nodal cases ( 7 with a contact, 2 of them with eps_r = 1 on both sides, and 2 cyclic ). Result files unchanged,
+  byte for byte: the 28 planar cases with Robin faces in place of the periodic ones, periodic faces with a phase of
+  0 mod 2 pi ( edge elements ), and 10 earlier test cases ( edge elements, the TE10 port test among them ). The
+  `Build_B` vector is unchanged on every nodal case.
+- Not checked ( by reading the code only ): ports, Dirichlet residuals and imported elements at contact nodes; a
+  material contact on a periodic face ( one node with both transforms ); nodal elements on periodic faces with a
+  phase; AV potentials on periodic faces with a phase; Build_B with imported Robin elements; cold plasma; ports,
+  Dirichlet residuals and imported elements on a periodic face; Linux.
+
 ### Periodic boundary conditions: faces with a different material on each side (`sources/modeler.cpp`) **[results change]**
 - `Set_FrontBack_PBC` / `Set_RightLeft_PBC` pair the nodes material by material ( the material of the volume next to
   each PBC element; this keeps duplicated contact nodes in their own material ). A Front / Right node whose material
