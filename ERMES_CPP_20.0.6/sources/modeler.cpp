@@ -9648,7 +9648,7 @@ namespace Kratos
 
         save_Pb.setf( std::ios::scientific, std::ios::floatfield );
 
-        save_Pb << std::setprecision( 9 );
+        save_Pb << std::setprecision( 16 );   // 17 significant digits: every double reads back exactly
 
         save_Pb << std::noshowpos << vf    << "    "
                 << std::showpos   << P_in  << "    "

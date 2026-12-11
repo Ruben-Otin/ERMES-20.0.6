@@ -14,6 +14,9 @@
 
 static int ByteOrderCheck = 0x91d;
 
+/* Reals in the ASCII files are written with 17 significant digits ("%.17g"), enough to read every double
+ * back exactly; gidpost 1.7 wrote "%g", 6 digits. The binary format keeps its 4-byte floats. */
+
 // int GetResultTypeMinValues(GiD_ResultType type);
 // int GetResultTypeMaxValues(GiD_ResultType type);
 
@@ -59,7 +62,7 @@ int CPostFile::Write2D( double x, double y )
 {
   char line[256];
 
-  sprintf( line, "%g %g", x, y );
+  sprintf( line, "%.17g %.17g", x, y );
   return WriteString(line);
 }
 
@@ -67,7 +70,7 @@ int CPostFile::Write3D( double x, double y, double z )
 {
   char line[256];
 
-  sprintf( line, "%g %g %g", x, y, z );
+  sprintf( line, "%.17g %.17g %.17g", x, y, z );
   return WriteString(line);
 }
 
@@ -145,7 +148,7 @@ int CPostAscii::WriteInteger(int i, int op)
 int CPostAscii::WriteDouble(double x, int op)
 {
   assert(op!=0);
-  fprintf(m_file, " %g", x);
+  fprintf(m_file, " %.17g", x);
   if (op==2) {
     fprintf(m_file, "\n");
   }
@@ -163,7 +166,7 @@ int CPostAscii::WriteValues(int id, int n, ... )
   va_start(ap, n);
   for ( i = 0; i < n; i++ ) {
     value = va_arg(ap, double);
-    fprintf(m_file, " %g", value);
+    fprintf(m_file, " %.17g", value);
   }
   fprintf(m_file, "\n");
   va_end(ap);
@@ -178,7 +181,7 @@ int CPostAscii::WriteValues( int id, int n, double * buffer)
   if ( _LastID() != id )
     fprintf(m_file, "%d", id);
   for ( i = 0; i < n; i++ )
-    fprintf(m_file, " %g", buffer[i]);
+    fprintf(m_file, " %.17g", buffer[i]);
   fprintf(m_file, "\n");
   _LastID() = id;
   return 0;
@@ -255,7 +258,7 @@ int CPostAsciiZ::WriteInteger(int i, int op)
 int CPostAsciiZ::WriteDouble(double x, int op)
 {
   assert(op!=0);
-  gzprintf(m_file, " %g", x);
+  gzprintf(m_file, " %.17g", x);
   if (op==2) {
     gzprintf(m_file, "\n");
   }
@@ -273,7 +276,7 @@ int CPostAsciiZ::WriteValues( int id, int n, ... )
   va_start(ap, n);
   for ( i = 0; i < n; i++ ) {
     value = va_arg(ap, double);
-    gzprintf(m_file, " %g", value);
+    gzprintf(m_file, " %.17g", value);
   }
   gzprintf(m_file, "\n");
   va_end(ap);
@@ -288,7 +291,7 @@ int CPostAsciiZ::WriteValues(int id, int n, double * buffer)
   if ( _LastID() != id )
     gzprintf(m_file, "%d", id);
   for (i = 0; i < n; i++)
-    gzprintf(m_file, " %g", buffer[i]);
+    gzprintf(m_file, " %.17g", buffer[i]);
   gzprintf(m_file, "\n");
   _LastID() = id;
   return 0;
