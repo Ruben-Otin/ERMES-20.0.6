@@ -487,6 +487,28 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 - `windows/ERMES.vcxproj(.filters)`: `ERMES/Utils/MatchedPort.h` added ( header only, used by the Gaussian beam
   elements; it was missing from the project tree ).
 
+## 7. After the 20.0.6 release
+
+### Results files at full precision (`external_libraries/gidpost/source/gidpostInt.cpp`, `ERMES/Utils/MatrixFileWritting.cpp`, `sources/modeler.cpp`) **[output format]**
+- Every real in these files is now written with 17 significant digits, enough to read each double back exactly:
+  - the GiD ASCII results ( `.post.res`, `.post.msh` ): gidpost's ASCII writers ( `CPostFile::Write2D/3D`,
+    `CPostAscii`, `CPostAsciiZ` ) use `%.17g` instead of `%g` ( 6 digits ). `%.17g` drops trailing zeros, so a
+    value can show fewer digits, and integral values print without an exponent;
+  - `Integrals/` ( S parameters, volume and surface integrals ) and `Fields/` ( nodes and field values, both
+    frequency modes ): scientific, 16 digits after the point ( was the stream's default, 6 );
+  - `Integrals/Power_Balance.dat`: the same ( was 9 after the point );
+  - `Export_J_Sources/<name>` ( the electrostatic current that a later run reads back as its J source ): 17
+    significant digits ( was 6 ). A chained run's source therefore changes by up to about 1e-6 relative, towards
+    the computed current.
+- Unconditional, with no option: ASCII output is already the opt-in format for reading by other programs ( the
+  default is Binary ), and an option would touch `ERMES.prb`, the `.bas` files and the parser. The cost is the file
+  size: about twice the ASCII results ( `.post.res` of a 1 MB test case: 0.49 MB before, 1.00 MB after ).
+- Not changed: the binary GiD results ( gidpost 1.7's binary writer `CPostBinary` stores 4-byte floats ), the
+  screen and `.info` printouts, and the `%g` header values in `gidpost.cpp` ( colour line, range tables, step
+  value ). The executables in `ERMES.gid/execs` and the prebuilt gidpost libraries reflect the change once rebuilt.
+- Checked: on a plane-wave case the ASCII field values agree with an independent solver of the same discrete problem
+  to 1e-13 ( 5e-7 with the 6-digit release ); the regression cases give the same results to their tolerance.
+
 ---
 
 # ERMES 20.0.5 — corrections and improvements with respect to ERMES 20.0.4

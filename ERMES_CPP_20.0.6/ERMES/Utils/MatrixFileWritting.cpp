@@ -1352,7 +1352,6 @@ namespace Kratos
             std::fstream ElementsFile( ElementsFileName, std::ios::out );
 
             ElementsFile.setf( std::ios::scientific, std::ios::floatfield );
-            ElementsFile.precision( 16 );   // 17 significant digits: every double reads back exactly
 
 			Vector< Vector<int> > ElementsInVol = vit->second;
 
@@ -1419,7 +1418,6 @@ namespace Kratos
             std::fstream ElementsFile( ElementsFileName, std::ios::out );
 
             ElementsFile.setf( std::ios::scientific, std::ios::floatfield );
-            ElementsFile.precision( 16 );   // 17 significant digits: every double reads back exactly
 
 			Vector< Vector<int> > ElementsInSrf = sit->second;
 

@@ -10727,6 +10727,9 @@ namespace Kratos
         // Open file to write exported currents
         mExportCurrentFile.open( "Export_J_Sources/" + ExpCurrent_FileName, std::fstream::out );
 
+        // 17 significant digits: a later run reads this file back as its J source, and every double reads back exactly
+        mExportCurrentFile.precision( 17 );
+
         // Writing phase
         mExportCurrentFile << ExpCurrent_Phase << std::endl;        
     }

@@ -15,7 +15,8 @@
 static int ByteOrderCheck = 0x91d;
 
 /* Reals in the ASCII files are written with 17 significant digits ("%.17g"), enough to read every double
- * back exactly; gidpost 1.7 wrote "%g", 6 digits. The binary format keeps its 4-byte floats. */
+ * back exactly; gidpost 1.7 wrote "%g", 6 digits. gidpost 1.7's binary writer stores 4-byte floats
+ * ( CPostBinary casts each double to float ); it is not changed here. */
 
 // int GetResultTypeMinValues(GiD_ResultType type);
 // int GetResultTypeMaxValues(GiD_ResultType type);
