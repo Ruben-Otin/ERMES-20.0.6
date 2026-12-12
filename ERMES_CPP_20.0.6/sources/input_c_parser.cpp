@@ -112,6 +112,11 @@ using Kratos::Exception;
 
   Kratos::String block_name;
 
+  // Line of the innermost statement that stopped with an error while it ran ( 0: none yet ). Statement::Run records it; the
+  // rule 'statements: statements statement' hands it to the parser ( mErrorLine ) and clears it, so a file read by a
+  // statement ( a nested parser ) records its own line first and the outer file then records the reading statement's.
+  int statement_error_line = 0;
+
   class Statement
   {
     public:
@@ -124,6 +129,23 @@ using Kratos::Exception;
       virtual void Execute(Kratos::Kernel* pKernel){}
 	  
       virtual int Value(Kratos::Kernel* pKernel){return 0;}
+
+      // Line of the statement's last token ( its ';', or the '}' of a block or for loop ), set when it is parsed
+      int mLine = 0;
+
+      // Execute; on an error, record this statement's line unless a statement inside it has recorded its own
+      void Run(Kratos::Kernel* pKernel)
+      {
+          try
+          {
+              Execute(pKernel);
+          }
+          catch(...)
+          {
+              if( statement_error_line == 0 ) statement_error_line = mLine;
+              throw;
+          }
+      }
   };
 
   class BlockStatement : public Statement
@@ -139,7 +161,7 @@ using Kratos::Exception;
 
       void Execute(Kratos::Kernel* pKernel)
       {
-          for(Kratos::Vector<std::shared_ptr<Statement> >::iterator i = mStatements.begin() ; i != mStatements.end() ; i++) (*i)->Execute(pKernel);
+          for(Kratos::Vector<std::shared_ptr<Statement> >::iterator i = mStatements.begin() ; i != mStatements.end() ; i++) (*i)->Run(pKernel);
       }
 
       Kratos::Vector<std::shared_ptr<Statement> > mStatements;
@@ -652,7 +674,7 @@ using Kratos::Exception;
       {
           for(mpFirst->Execute(pKernel); mpSecond->Value(pKernel); mpThird->Execute(pKernel)) 
 		  {
-		      mpForth->Execute(pKernel);
+		      mpForth->Run(pKernel);
 		  }
       }
 	  
@@ -910,10 +932,10 @@ using Kratos::Exception;
   };
 
 #define YY_InputCParser_CONSTRUCTOR_PARAM  Kratos::Kernel* pKernel, std::istream* pNewInput, std::ostream* pNewOutput
-#define YY_InputCParser_CONSTRUCTOR_INIT  : mInputCScanner(pNewInput, pNewOutput), mpKernel(pKernel), mpInput(pNewInput)
+#define YY_InputCParser_CONSTRUCTOR_INIT  : mInputCScanner(pNewInput, pNewOutput), mpKernel(pKernel), mpInput(pNewInput), mTokenLine(1), mPrevTokenLine(1), mErrorLine(0)
 #define YY_InputCParser_YY_InputGid_CONSTRUCTOR_CODE  
-#define YY_InputCParser_LEX_BODY  { return mInputCScanner.yylex(yylval); }
-#define YY_InputCParser_MEMBERS   Kratos::InputCScanner mInputCScanner; Kratos::Kernel* mpKernel; std::istream* mpInput; Kratos::String mBlockName;
+#define YY_InputCParser_LEX_BODY  { int token = mInputCScanner.yylex(yylval); mPrevTokenLine = mTokenLine; mTokenLine = mInputCScanner.rNumberOfLines(); return token; }
+#define YY_InputCParser_MEMBERS   Kratos::InputCScanner mInputCScanner; Kratos::Kernel* mpKernel; std::istream* mpInput; Kratos::String mBlockName; int mTokenLine; int mPrevTokenLine; int mErrorLine; int StatementLine(){ return yychar == -2 /* YYEMPTY: no lookahead token is held */ ? mTokenLine : mPrevTokenLine; } int ErrorLine(){ return mErrorLine > 0 ? mErrorLine : StatementLine(); }
 /* %{ and %header{ and %union, during decl */
 #define YY_InputCParser_BISON 1
 #ifndef YY_InputCParser_COMPATIBILITY
@@ -2296,18 +2318,29 @@ YYLABEL(yyreduce)
 
 case 2:
 {   
-                            yyvsp[0].statement_handler->Execute(mpKernel); 
+                            statement_error_line = 0;
+                            try
+                            {
+                                yyvsp[0].statement_handler->Run(mpKernel);
+                            }
+                            catch(...)
+                            {
+                                mErrorLine = statement_error_line;   // GidInput::Read adds the file and this line
+                                statement_error_line = 0;
+                                delete yyvsp[0].statement_handler;
+                                throw;
+                            }
                             delete yyvsp[0].statement_handler;
                         ;
     break;}
 case 3:
-{yyval.statement_handler = yyvsp[-1].statement_handler;;
+{yyval.statement_handler = yyvsp[-1].statement_handler; yyval.statement_handler->mLine = StatementLine();;
     break;}
 case 4:
-{yyval.statement_handler = yyvsp[0].block_statement_handler;;
+{yyval.statement_handler = yyvsp[0].block_statement_handler; yyval.statement_handler->mLine = StatementLine();;
     break;}
 case 5:
-{yyval.statement_handler = yyvsp[0].statement_handler;;
+{yyval.statement_handler = yyvsp[0].statement_handler; yyval.statement_handler->mLine = StatementLine();;
     break;}
 case 6:
 {yyval.statement_handler = yyvsp[0].statement_handler;;
@@ -3088,7 +3121,15 @@ YYLABEL(yyerrhandle)
 using Kratos::Exception;
 void InputCParser::yyerror( char *s) 
 {
+    mErrorLine = mTokenLine;   // the line of the token the parser stopped at
     Kratos::String buffer;
-    buffer << "Pars error in line no " << mInputCScanner.rNumberOfLines() << ", lass token was : " << mInputCScanner.GetYYText();
+    const unsigned char c = (unsigned char) mInputCScanner.GetYYText()[ 0 ];
+    if( c >= 0x80 || ( c > 0 && c < 0x20 ) )   // not printable: name the byte ( 0xEF begins a UTF-8 byte-order mark; 0xFF, 0xFE a UTF-16 one )
+    {
+        char hex[ 8 ];
+        sprintf( hex, "0x%02X", (unsigned int) c );
+        buffer << "parse error: unexpected byte " << hex << " ( not ASCII text: a byte-order mark, or a non-ASCII character? )";
+    }
+    else buffer << "parse error: unexpected '" << mInputCScanner.GetYYText() << "'";   // GidInput::Read adds the file and line
     KRATOS_ERROR(std::runtime_error, "Reading Input file", buffer, "")
 }

@@ -73,6 +73,7 @@ namespace Kratos
         // If the material is vaccum then it is considered as plasma. 
         // We only consider the first one written in the plasma file *-11.dat
         // This allows the use of different plasmas volumes (for visualization). 
+        // ( In the Modeler's elements this test is replaced by the declared plasma material number: SetIsPlasma. )
         if( ( sg_real == 0.0 ) && ( sg_imag == 0.0 ) &&
 			( ep_real == 1.0 ) && ( ep_imag == 0.0 ) && 
 			( mu_real == 1.0 ) && ( mu_imag == 0.0 )  )

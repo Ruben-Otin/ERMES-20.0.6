@@ -1,5 +1,6 @@
 
 #include "../ERMES/VolumeElement_1eg_FullWave.h"
+#include "../ERMES/Utils/InputCheck.h"
 #include "../ERMES/VolumeElement_2eg_FullWave.h"
 #include "../ERMES/VolumeElement_1st_FullWave.h"
 #include "../ERMES/VolumeElement_2nd_FullWave.h"
@@ -2100,7 +2101,7 @@ namespace Kratos
     void Modeler::Generate_Volume_Element_Electrostatic( int* NodesId, unsigned int PropertiesId )
     {
         // If PropertiesId == 0 throw error, material not assigned
-        if( PropertiesId == 0 ) throw 0; 
+        if( PropertiesId == 0 ) throw std::invalid_argument( "a volume element has material 0 ( no material assigned to it )" ); 
 
         // Get local nodes
         Vector<int> HONodesId;
@@ -2113,7 +2114,7 @@ namespace Kratos
         if( mBuildBSolutionMode && !BuildB_Element_Has_Dirichlet_Electrostatic( pNodes ) ) return;
 
         // Get material properties
-        Properties::Pointer pProperties = mpModel->GetProperties( PropertiesId );
+        Properties::Pointer pProperties = mpModel->GetProperties( PropertiesId ); if( !pProperties ) { std::ostringstream msg; msg << "material " << PropertiesId << " of a volume element has no properties ( it is not in the -11 file )"; throw std::invalid_argument( msg.str() ); }
 
         // Create element
         Element::Pointer pElement;
@@ -2560,13 +2561,66 @@ namespace Kratos
         A_matrix_aux_new.FreeData();
     }
 
+    //****************************************************************************************************************************************************
+    // - Cold-plasma mode: the plasma materials are those declared in the -12 file, one block each. ( In the release, every material with
+    //   exactly the vacuum properties, sigma = 0, eps = 1 and mu = 1, was plasma, and the declared numbers were not used. )
+    //   The first time a material is met, warn where this differs from the release: a material that is exactly vacuum but not
+    //   declared plasma is now vacuum; a declared plasma is plasma even if its sigma, eps and mu are not those of vacuum.
+    //****************************************************************************************************************************************************
+    bool Modeler::Is_Plasma_Material( unsigned int MaterialId )
+    {
+        if( !mpColdPlasma ) throw std::invalid_argument( "cold-plasma mode, but the plasma data ( ProblemType Load_Cold_Plasma_Parameters, which reads the -12 file ) had not been read before the first volume element" );
+
+        const std::vector<int>& PlasmaIds = mpColdPlasma->Get_Material_Ids();
+
+        bool IsPlasma = mpColdPlasma->Is_Plasma_Material_Id( (int) MaterialId );
+
+        if( mPlasmaMaterialsChecked.empty() )
+        {
+            for( std::size_t i = 0; i < PlasmaIds.size(); i++ )
+            {
+                if( !mpModel->GetProperties( (unsigned int) PlasmaIds[ i ] ) )
+                {
+                    std::ostringstream msg;
+                    msg << "the plasma material " << PlasmaIds[ i ] << " declared in the -12 file has no properties ( it is not in the -11 file )";
+                    throw std::invalid_argument( msg.str() );
+                }
+            }
+        }
+
+        if( mPlasmaMaterialsChecked.insert( MaterialId ).second )
+        {
+            Properties::Pointer pProperties = mpModel->GetProperties( MaterialId );
+
+            if( pProperties )
+            {
+                bool IsVacuum = ( (*pProperties)( REAL_ELECTRIC_CONDUCTIVITY ) == 0.0 ) && ( (*pProperties)( IMAG_ELECTRIC_CONDUCTIVITY ) == 0.0 ) &&
+                                ( (*pProperties)( REAL_ELECTRIC_PERMITTIVITY ) == 1.0 ) && ( (*pProperties)( IMAG_ELECTRIC_PERMITTIVITY ) == 0.0 ) &&
+                                ( (*pProperties)( REAL_MAGNETIC_PERMEABILITY ) == 1.0 ) && ( (*pProperties)( IMAG_MAGNETIC_PERMEABILITY ) == 0.0 );
+
+                if( IsVacuum && !IsPlasma )
+                {
+                    std::cout << "WARNING: material " << MaterialId << " has exactly the vacuum properties but is not a plasma material ( declared in the -12 file ):"
+                              << " it is treated as vacuum. The ERMES 20.0.6 release treated it as plasma." << std::endl;
+                }
+                else if( !IsVacuum && IsPlasma )
+                {
+                    std::cout << "WARNING: the plasma material " << MaterialId << " ( declared in the -12 file ) has properties other than vacuum in the -11 file;"
+                              << " they are not used: it is treated as plasma. The ERMES 20.0.6 release treated it as an ordinary material." << std::endl;
+                }
+            }
+        }
+
+        return IsPlasma;
+    }
+
     //*************************************************************************************************************************
     //* - Assembles volume elements in cold plasma mode. 
     //*************************************************************************************************************************
     void Modeler::Generate_Volume_Element_ColdPlasma( int* NodesId, unsigned int PropertiesId )
     {
         // If PropertiesId == 0 throw error, material not assigned
-        if( PropertiesId == 0 ) throw 0; 
+        if( PropertiesId == 0 ) throw std::invalid_argument( "a volume element has material 0 ( no material assigned to it )" ); 
 
         // Get volume element nodes
         Vector<int> HONodesId;
@@ -2579,7 +2633,7 @@ namespace Kratos
         if( mBuildBSolutionMode && !BuildB_Element_Has_Dirichlet_FullWave( pNodes ) ) return;
 
         // Get element properties
-        Properties::Pointer pProperties = mpModel->GetProperties( PropertiesId );
+        Properties::Pointer pProperties = mpModel->GetProperties( PropertiesId ); if( !pProperties ) { std::ostringstream msg; msg << "material " << PropertiesId << " of a volume element has no properties ( it is not in the -11 file )"; throw std::invalid_argument( msg.str() ); }
 
         this->SetProperties( PropertiesId, FREQUENCY, mProblemFrequency );
 
@@ -2591,6 +2645,9 @@ namespace Kratos
 		else if( mElementOrder ==  2 ) pElement = Element::Pointer( new VolumeElement_2nd_ColdPlasma( pNodes, pProperties ) );
         else if( mElementOrder == 11 ) pElement = Element::Pointer( new VolumeElement_1eg_ColdPlasma( pNodes, pProperties ) );
         else if( mElementOrder == 12 ) pElement = Element::Pointer( new VolumeElement_2eg_ColdPlasma( pNodes, pProperties ) );
+
+        // Plasma or an ordinary material, from the plasma material number of the -12 file
+        pElement->SetIsPlasma( Is_Plasma_Material( PropertiesId ) );
 
         // Set element parameters
         Set_Volume_Element_Parameters( NodesId, pElement );
@@ -2659,7 +2716,7 @@ namespace Kratos
     void Modeler::Generate_Volume_Element_FullWave( int* NodesId, unsigned int PropertiesId )
     {
         // If PropertiesId == 0 throw error, material not assigned
-        if( PropertiesId == 0 ) throw 0; 
+        if( PropertiesId == 0 ) throw std::invalid_argument( "a volume element has material 0 ( no material assigned to it )" ); 
 
         // Get volume element nodes
         Vector<int> HONodesId;
@@ -2672,7 +2729,7 @@ namespace Kratos
         if( mBuildBSolutionMode && !BuildB_Element_Has_Dirichlet_FullWave( pNodes ) ) return;
 
         // Get element properties
-        Properties::Pointer pProperties = mpModel->GetProperties( PropertiesId ); 
+        Properties::Pointer pProperties = mpModel->GetProperties( PropertiesId ); if( !pProperties ) { std::ostringstream msg; msg << "material " << PropertiesId << " of a volume element has no properties ( it is not in the -11 file )"; throw std::invalid_argument( msg.str() ); } 
         
         this->SetProperties( PropertiesId, FREQUENCY, mProblemFrequency );
 
@@ -4529,10 +4586,8 @@ namespace Kratos
         mur_real = (*Properties)( REAL_MAGNETIC_PERMEABILITY );
         mur_imag = (*Properties)( IMAG_MAGNETIC_PERMEABILITY );
 
-        // Plasma permittivity tensor
-        if( ( sgm_real == 0.0 ) && ( sgm_imag == 0.0 ) &&
-            ( epr_real == 1.0 ) && ( epr_imag == 0.0 ) && 
-            ( mur_real == 1.0 ) && ( mur_imag == 0.0 )  )
+        // Plasma permittivity tensor ( the plasma is the material declared in the -12 file )
+        if( Is_Plasma_Material( pContactPair.matR ) )
         {
             mpColdPlasma->Get_PermittivityTensor_OnNode( TEn, prNode, freq );
         }
@@ -4568,10 +4623,8 @@ namespace Kratos
         mur_real = (*Properties)( REAL_MAGNETIC_PERMEABILITY );
         mur_imag = (*Properties)( IMAG_MAGNETIC_PERMEABILITY );
 
-        // Plasma permittivity tensor
-        if( ( sgm_real == 0.0 ) && ( sgm_imag == 0.0 ) &&
-            ( epr_real == 1.0 ) && ( epr_imag == 0.0 ) && 
-            ( mur_real == 1.0 ) && ( mur_imag == 0.0 )  )
+        // Plasma permittivity tensor ( the plasma is the material declared in the -12 file )
+        if( Is_Plasma_Material( pContactPair.matL ) )
         {
             mpColdPlasma->Get_PermittivityTensor_OnNode( TEn, plNode, freq );
         }
@@ -6101,6 +6154,8 @@ namespace Kratos
 
         if( mColdPlasmaMode )
         {
+            Check_Cold_Plasma_Data( "the PMC ( symmetry plane ) elements of the -6 file" );
+
             if( !mEdgeElementsOn && !mpColdPlasma->Is_Epar_Tol_Off() )
             {
                 Send_Error_Msg( "PMC boundary condition incompatible with active E par tolerance",
@@ -8955,6 +9010,9 @@ namespace Kratos
 
         else if( ProblemType == "LL2P_Stab_On"  ) { mLL2P_hk_factor = 1.0; }
         else if( ProblemType == "LL2P_Stab_Off" ) { mLL2P_hk_factor = 0.0; }
+
+        // Every keyword is one of the above or one of Kernel::SetProblemType's: an unknown one ( a typo ) stops the run
+        else throw std::invalid_argument( "unknown ProblemType '" + std::string( ProblemType ) + "'" );
     }
 
 	//***********************************************************************************
@@ -9158,28 +9216,22 @@ namespace Kratos
 	{
 		mComplxFreqMode = true;
         mFrequencySweep = false;
-        
-        std::fstream CpxFrqFile( cpxfrq_file_name, std::fstream::in );
 
-        Vector< double > CpxFrq( 2 );
+        // Exactly two numbers: the real and imaginary parts of the complex frequency
+        std::vector< ErmesInput::Number > v = ErmesInput::Read_Numbers( cpxfrq_file_name );
 
-		while( true )
-		{
-			CpxFrqFile >> CpxFrq[ 0 ];
-			
-            if( CpxFrqFile.eof() ) 
-			{
-				break;
-			}
+        if( v.size() != 2 )
+        {
+            std::ostringstream msg;
+            msg << cpxfrq_file_name << ": " << v.size() << " numbers, but the complex frequency file holds exactly 2 ( real and imaginary part )";
+            if( v.size() > 2 ) msg << "; the third is on line " << v[ 2 ].line;
+            throw std::invalid_argument( msg.str() );
+        }
 
-            CpxFrqFile >> CpxFrq[ 1 ];
-		}
+        mComplexFrequency = std::complex<double>( v[ 0 ].value, v[ 1 ].value );
 
-        std::complex<double> CpxFreq( CpxFrq[ 0 ], CpxFrq[ 1 ] );
-
-        mComplexFrequency = CpxFreq;
-        
-		CpxFrqFile.close();
+        std::cout << "Complex frequency read from " << cpxfrq_file_name << " : " << std::setprecision( 17 )
+                  << v[ 0 ].value << " , " << v[ 1 ].value << std::setprecision( 6 ) << std::endl;
 	}
 
 	//**********************************************************************************************************************
@@ -9187,41 +9239,29 @@ namespace Kratos
 	//**********************************************************************************************************************
 	void Modeler::LoadPWavesParameters( String pwaves_file_name )
 	{
-        // Open plane waves parameters file
-		std::fstream PWavesFile( pwaves_file_name, std::fstream::in );
+        // Eight numbers per plane wave: Mod_F, Phase_F, polarization X, Y, Z, wave vector X, Y, Z ( an empty file: none )
+        std::vector< ErmesInput::Number > v = ErmesInput::Read_Numbers( pwaves_file_name );
 
-        // Plane wave parameter data vector
+        if( v.size() % 8 != 0 )
+        {
+            std::ostringstream msg;
+            msg << ErmesInput::Where( pwaves_file_name, v[ v.size() / 8 * 8 ].line ) << ": " << v.size()
+                << " numbers, not a multiple of 8 ( a plane wave is 8 numbers ); the incomplete plane wave starts here";
+            throw std::invalid_argument( msg.str() );
+        }
+
         Vector< double > PWavesData( 8 );
 
-        // Read file until end
-		while( true )
-		{
-            // Mod_F
-			PWavesFile >> PWavesData[ 0 ];
-			
-            if( PWavesFile.eof() ) 
-			{
-				break;
-			}
-
-            // Phase_F
-            PWavesFile >> PWavesData[ 1 ];
-
-            // Polarization X, Y, Z
-            PWavesFile >> PWavesData[ 2 ];
-            PWavesFile >> PWavesData[ 3 ];
-            PWavesFile >> PWavesData[ 4 ];
-
-            // Wave vector X, Y, Z
-            PWavesFile >> PWavesData[ 5 ];
-            PWavesFile >> PWavesData[ 6 ];
-            PWavesFile >> PWavesData[ 7 ];
+        for( std::size_t w = 0; w < v.size() / 8; w++ )
+        {
+            for( int i = 0; i < 8; i++ ) PWavesData[ i ] = v[ 8 * w + i ].value;
 
             mPlaneWavesParameters.push_back( PWavesData );
-		}
 
-        // Close file
-		PWavesFile.close();
+            std::cout << "Plane wave " << w + 1 << " read from " << pwaves_file_name << " : Mod_F, Phase_F, pol. XYZ, k XYZ = " << std::setprecision( 17 );
+            for( int i = 0; i < 8; i++ ) std::cout << PWavesData[ i ] << ( i < 7 ? " " : "" );
+            std::cout << std::setprecision( 6 ) << std::endl;
+        }
 	}
 
 	//**********************************************************************************************************************
@@ -9692,10 +9732,12 @@ namespace Kratos
     //**********************************************************************************************************************
     void Modeler::SetAll_Epar_ToZero()
     {
-        if( mEdgeElementsOn || mpColdPlasma->Is_Epar_Tol_Off() )
-        {
-            return;
-        }
+        if( mEdgeElementsOn ) return;
+
+        // GiD writes Set_E_Parallel_ToZero before ElementsGroup: stop here if the plasma data was not read ( the release dereferenced a null pointer )
+        if( !mpColdPlasma ) throw std::invalid_argument( "ProblemType Set_E_Parallel_ToZero needs the plasma data ( ProblemType Load_Cold_Plasma_Parameters, which reads the -12 file ), which had not been read" );
+
+        if( mpColdPlasma->Is_Epar_Tol_Off() ) return;
 
         // E parallel equal to zero when P < 0 and |P| > Tol
         double Tol = mpColdPlasma->Get_Epar_Tol();
@@ -10764,9 +10806,14 @@ namespace Kratos
         // Element nodes Ids and material Id from VolElements_file
         int NodesId[ 4 ], MatId;
 
+        // Line number in VolElements_file, for the error messages
+        int LineNo = 0;
+
         // Read files and assemble imported volumetric element matrices and vectors to global system
         while( std::getline( VolElements_file, line ) ) 
         {
+            LineNo++;
+
             // Ignore comments
             if( line.substr( 0, 2 ) == "//" ) continue;
 
@@ -10785,6 +10832,15 @@ namespace Kratos
 
 		    Properties::Pointer pProperties = mpModel->GetProperties( MatId ); 
 
+            // The checks of Generate_Volume_Element_FullWave / _ColdPlasma: material 0 ( none assigned ) or not in the -11 file
+            if( MatId <= 0 || !pProperties )
+            {
+                std::ostringstream msg;
+                msg << ErmesInput::Where( mBaseFileName + "-4.dat", LineNo ) << ": an imported volume element has material " << MatId
+                    << ( MatId <= 0 ? " ( no material assigned to it )" : ", which has no properties ( it is not in the -11 file )" );
+                throw std::invalid_argument( msg.str() );
+            }
+
             this->SetProperties( MatId, FREQUENCY, mProblemFrequency );
 
             if( mColdPlasmaMode ) 
@@ -10794,6 +10850,8 @@ namespace Kratos
 		        else if( mElementOrder ==  2 ) pElement = Element::Pointer( new VolumeElement_2nd_ColdPlasma( pNodes, pProperties ) );
                 else if( mElementOrder == 11 ) pElement = Element::Pointer( new VolumeElement_1eg_ColdPlasma( pNodes, pProperties ) );
                 else if( mElementOrder == 12 ) pElement = Element::Pointer( new VolumeElement_2eg_ColdPlasma( pNodes, pProperties ) );
+
+                pElement->SetIsPlasma( Is_Plasma_Material( MatId ) );
             }
             else
             {

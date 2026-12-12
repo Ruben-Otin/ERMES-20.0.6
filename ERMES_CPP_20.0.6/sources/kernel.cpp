@@ -996,6 +996,9 @@ namespace Kratos
     {
         std::cout << "Done." << std::endl << std::endl;
 
+        // Stop before the first use of the plasma data if it was never read ( the release dereferenced a null pointer )
+        mpModeler->Check_Cold_Plasma_Data( "the degrees of freedom were set ( ElementsGroup )" );
+
 		std::cout << "Setting DOFs and sparse matrix..." << std::endl;
 		
 		mpModeler->Set_Node_Elements_DOFs();

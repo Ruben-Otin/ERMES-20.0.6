@@ -7,6 +7,11 @@
 #include "../includes/vector.h"
 #include <memory>
 #include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+
+namespace ErmesInput { class Reader; }
 
 namespace Kratos
 {
@@ -31,6 +36,17 @@ namespace Kratos
 	    {
 		    return mMaterialId;
 	    }
+
+        // Every plasma material: the -12 file holds one block per material of type cold_plasma in GiD
+        const std::vector<int>& Get_Material_Ids()
+        {
+            return mPlasmaMaterialIds;
+        }
+
+        bool Is_Plasma_Material_Id( int MaterialId )
+        {
+            return std::find( mPlasmaMaterialIds.begin(), mPlasmaMaterialIds.end(), MaterialId ) != mPlasmaMaterialIds.end();
+        }
 
         double Get_Kij_Tol() 
         { 
@@ -128,8 +144,17 @@ namespace Kratos
 
 	  private:
 
-	    // Cold plasma material Id
+	    // Cold plasma material Id ( of the first block of the -12 file )
 	    int mMaterialId = 0;
+
+        // Material Ids of every block of the -12 file ( the parameters are those of the first block )
+        std::vector<int> mPlasmaMaterialIds;
+
+        // One block of the -12 file into the members; the paths of the density and B field files into rDensityFile, rBfieldsFile
+        void Read_Block( ErmesInput::Reader& rReader, String& rDensityFile, String& rBfieldsFile );
+
+        // Every parameter of the block in the members, except the material Id, as text ( to compare the blocks )
+        std::string Parameters_Text( const String& DensityFile, const String& BfieldsFile );
         
 	    // Plasma geometry extrusion type:
         // 0 = Flat-1D
@@ -234,8 +259,6 @@ namespace Kratos
 	    void Set_Tokamak_ntb();
 
         void Set_Species_Table();
-
-        String Read_Path_Line( std::istream& rStream );
 
         void Check_Matrix_Storage_vs_Damping();
 

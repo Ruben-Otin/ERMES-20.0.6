@@ -36,6 +36,11 @@ using Kratos::Exception;
 %{
   Kratos::String block_name;
 
+  // Line of the innermost statement that stopped with an error while it ran ( 0: none yet ). Statement::Run records it; the
+  // rule 'statements: statements statement' hands it to the parser ( mErrorLine ) and clears it, so a file read by a
+  // statement ( a nested parser ) records its own line first and the outer file then records the reading statement's.
+  int statement_error_line = 0;
+
   class Statement
   {
     public:
@@ -45,6 +50,23 @@ using Kratos::Exception;
       virtual void Execute(Kratos::Kernel* pKernel){}
 	  
       virtual int Value(Kratos::Kernel* pKernel){return 0;}
+
+      // Line of the statement's last token ( its ';', or the '}' of a block or for loop ), set when it is parsed
+      int mLine = 0;
+
+      // Execute; on an error, record this statement's line unless a statement inside it has recorded its own
+      void Run(Kratos::Kernel* pKernel)
+      {
+          try
+          {
+              Execute(pKernel);
+          }
+          catch(...)
+          {
+              if( statement_error_line == 0 ) statement_error_line = mLine;
+              throw;
+          }
+      }
   };
 
   class BlockStatement : public Statement
@@ -60,7 +82,7 @@ using Kratos::Exception;
 
       void Execute(Kratos::Kernel* pKernel)
       {
-          for(Kratos::Vector<boost::shared_ptr<Statement> >::iterator i = mStatements.begin() ; i != mStatements.end() ; i++) (*i)->Execute(pKernel);
+          for(Kratos::Vector<boost::shared_ptr<Statement> >::iterator i = mStatements.begin() ; i != mStatements.end() ; i++) (*i)->Run(pKernel);
       }
 
       Kratos::Vector<boost::shared_ptr<Statement> > mStatements;
@@ -573,7 +595,7 @@ using Kratos::Exception;
       {
           for(mpFirst->Execute(pKernel); mpSecond->Value(pKernel); mpThird->Execute(pKernel)) 
 		  {
-		      mpForth->Execute(pKernel);
+		      mpForth->Run(pKernel);
 		  }
       }
 	  
@@ -830,10 +852,10 @@ using Kratos::Exception;
 %}
 
 %define CONSTRUCTOR_PARAM Kratos::Kernel* pKernel, std::istream* pNewInput, std::ostream* pNewOutput
-%define CONSTRUCTOR_INIT : mInputCScanner(pNewInput, pNewOutput), mpKernel(pKernel), mpInput(pNewInput)
+%define CONSTRUCTOR_INIT : mInputCScanner(pNewInput, pNewOutput), mpKernel(pKernel), mpInput(pNewInput), mTokenLine(1), mPrevTokenLine(1), mErrorLine(0)
 %define YY_InputGid_CONSTRUCTOR_CODE 
-%define LEX_BODY { return mInputCScanner.yylex(yylval); }
-%define MEMBERS  Kratos::InputCScanner mInputCScanner; Kratos::Kernel* mpKernel; std::istream* mpInput; Kratos::String mBlockName;
+%define LEX_BODY { int token = mInputCScanner.yylex(yylval); mPrevTokenLine = mTokenLine; mTokenLine = mInputCScanner.rNumberOfLines(); return token; }
+%define MEMBERS  Kratos::InputCScanner mInputCScanner; Kratos::Kernel* mpKernel; std::istream* mpInput; Kratos::String mBlockName; int mTokenLine; int mPrevTokenLine; int mErrorLine; int StatementLine(){ return yychar == -2 /* YYEMPTY: no lookahead token is held */ ? mTokenLine : mPrevTokenLine; } int ErrorLine(){ return mErrorLine > 0 ? mErrorLine : StatementLine(); }
 
 %token <integer_value> INTEGER_TOKEN
 %token <double_value> DOUBLE_TOKEN
@@ -949,13 +971,24 @@ using Kratos::Exception;
 %%
 statements              :   
                         |   statements statement{   
-                            $2->Execute(mpKernel); 
+                            statement_error_line = 0;
+                            try
+                            {
+                                $2->Run(mpKernel);
+                            }
+                            catch(...)
+                            {
+                                mErrorLine = statement_error_line;   // GidInput::Read adds the file and this line
+                                statement_error_line = 0;
+                                delete $2;
+                                throw;
+                            }
                             delete $2;
                         };
 
-statement               :   expresion ';' {$$ = $1;}
-                        |   block         {$$ = $1;}
-                        |   for_loop      {$$ = $1;}
+statement               :   expresion ';' {$$ = $1; $$->mLine = StatementLine();}
+                        |   block         {$$ = $1; $$->mLine = StatementLine();}
+                        |   for_loop      {$$ = $1; $$->mLine = StatementLine();}
                         ;
 
 expresion               :   assignment_expresion             {$$ = $1;}
@@ -1507,7 +1540,15 @@ integer_expresion       :   INTEGER_TOKEN        {$$ =  $1;};
 using Kratos::Exception;
 void InputCParser::yyerror( char *s) 
 {
+    mErrorLine = mTokenLine;   // the line of the token the parser stopped at
     Kratos::String buffer;
-    buffer << "Pars error in line no " << mInputCScanner.rNumberOfLines() << ", lass token was : " << mInputCScanner.GetYYText();
+    const unsigned char c = (unsigned char) mInputCScanner.GetYYText()[ 0 ];
+    if( c >= 0x80 || ( c > 0 && c < 0x20 ) )   // not printable: name the byte ( 0xEF begins a UTF-8 byte-order mark; 0xFF, 0xFE a UTF-16 one )
+    {
+        char hex[ 8 ];
+        sprintf( hex, "0x%02X", (unsigned int) c );
+        buffer << "parse error: unexpected byte " << hex << " ( not ASCII text: a byte-order mark, or a non-ASCII character? )";
+    }
+    else buffer << "parse error: unexpected '" << mInputCScanner.GetYYText() << "'";   // GidInput::Read adds the file and line
     KRATOS_ERROR(std::runtime_error, "Reading Input file", buffer, "")
 }
