@@ -68,10 +68,11 @@ Where the direction matters:
 - **`GRC` plane-wave and Gaussian-beam sources.** The source acting on the incident field is
   (n n − I) − (k̂ n − (k̂·n) I) (`ERMES/GenericRobin_2eg_FullWave.cpp`, l. 695-705 for the plane wave, l. 1082-1092
   for the beam). Its first part is even in n and its second odd. With n out of the domain and the wave at normal
-  incidence it gives twice the incident tangential field, the usual Robin source.
+  incidence it gives a source of twice the incident tangential field in magnitude, the usual Robin source (its
+  overall sign is set where the residual is assembled).
   If the face is written the other way round:
   - at normal incidence the two parts cancel and **the source vanishes without a message** (run below);
-  - at an angle θ from the normal, the Standard port keeps a fraction tan²(θ/2) of the source: 0.008 at 10°, 0.07 at
+  - at an angle θ from the normal, the Standard port keeps a fraction tan²(θ/2) of the source's magnitude: 0.008 at 10°, 0.07 at
     30°, 0.17 at 45° (evaluated from the source matrix above, not run);
   - with the Matched beam port, the source is zero at every angle up to 60° from the normal (|k̂·n| ≥ 0.5); on faces
     at more than 60° the Matched port falls back to the Standard one, with a warning (`Get_Matched_Port_Tensor`,
@@ -88,7 +89,7 @@ Where the direction matters:
   (`Modeler::Calculate_Contact_Normals` and `Set_AvgNormals_Contact`, `sources/modeler.cpp` l. 471-540), so faces
   with mixed orientation spoil the average. The contact matrix itself uses only n n (`Get_Contact_Matrix_FullWave`),
   and which side is which is set by the two materials (the one with the larger |ε + iσ/ω| is the "R" side, l. 181-190), so turning the
-  whole surface round changes nothing. Read from the source, not run.
+  whole surface round changes nothing in the contact term. Read from the source, not run.
 
 Where it does not matter: the `GRC` and `FF` stiffness terms are quadratic in n (read from the source).
 
