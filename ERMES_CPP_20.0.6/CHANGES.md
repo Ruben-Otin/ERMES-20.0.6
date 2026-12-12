@@ -511,7 +511,7 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 - Checked: on a plane-wave case the ASCII field values agree to 1e-13 ( 5e-7 with the 6-digit release ) with a
   separate finite-element solver of the same discrete problem ( same mesh, basis and constants ); a set of test
   cases run on the old and new executables gives the same results to each case's tolerance, apart from a new
-  full-precision check, which the release fails by design.
+  full-precision check ( in a test suite proposed separately ), which the release fails by design.
 
 ---
 
