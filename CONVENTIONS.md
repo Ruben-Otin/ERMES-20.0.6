@@ -4,7 +4,9 @@ This page collects the conventions that someone writing ERMES input files withou
 their own scripts, has to know. Every item gives the rule, where it lives in the source, and how it was checked: by a
 run, or, where it says so, by reading the source only.
 
-Which build each run used: items 1, 3, 4, 5 and 7 ran on ERMES 20.0.6 built from this repository with one change, the
+Source paths are relative to `ERMES_CPP_20.0.6/`, and line numbers are those of the 20.0.6 release.
+
+Which build each run used: items 1, 2, 3, 4, 5 and 7 ran on ERMES 20.0.6 built from this repository with one change, the
 output precision raised to 17 significant digits (the full-precision change, proposed separately). Item 4's agreement
 to 2e-16 and item 7's to 1e-13 need those digits; the release, which prints 6, shows them only to about 1e-6. Item 6
 ran on the 20.0.6 release. Every run is the same small case unless the item says otherwise: a plane wave launched
@@ -18,7 +20,7 @@ Fields are complex amplitudes F, with the physical field F(r, t) = Re[F e^(−i�
 - The field at time t is E(t) = E_r cos ωt + E_i sin ωt, where E_r and E_i are the printed real and imaginary parts
   (the results `rE` and `iE`; `Kernel::CalculateOnGaussPoints`, `sources/kernel.cpp` l. 1367-1369).
 - A lossy material, in the frequency-domain mode, has the effective permittivity ε + iσ/ω (relative: ε_r + iσ/(ωε₀)),
-  so Im(ε_r) > 0. This was read from the source, not run; the complex-frequency mode was not checked.
+  so Im(ε_r) > 0 (`w2cEps`, `ERMES/VolumeElement_2eg_FullWave.cpp` l. 951). This was read from the source, not run; the complex-frequency mode was not checked.
 
 **Checked:** in the plane-wave case, the computed field matches e₀ e^(+i k₀ y) with amplitude 0.99963 and phase
 +0.0009 rad. This checks the sign of the spatial phase and the time convention, not the lossy line. The relative L2
@@ -38,9 +40,12 @@ problem (9.8e-14) shows that it belongs to the discretisation, not to ERMES's so
 | Phases (inputs and outputs) | rad |
 
 The parser hands the number after `ProblemFrequency` (or the three after `SweepFrequency`) to the kernel unchanged
-(`sources/input_c_parser.cpp` l. 2473 and 2478, `Kernel::SetFrequency`, `sources/kernel.cpp` l. 972), and ERMES uses
-it as ω, for example in k₀ = ω √(μ₀ ε₀) (item 7). The writers of the `Integrals/` files print ω / 2π
-(`ERMES/Utils/MatrixFileWritting.cpp` l. 589 for volumes, l. 1199 for surfaces).
+(`sources/input_c_parser.cpp` l. 2473 and 2478; `Kernel::SetFrequency`, `sources/kernel.cpp` l. 972, or
+`Kernel::SweepFrequency`, l. 59-79, which calls `Modeler::Set_Frequency`, `sources/modeler.cpp` l. 9104), and ERMES
+uses it as ω, for example in k₀ = ω √(μ₀ ε₀) (item 7). The writers of the `Integrals/` files print ω / 2π
+(`ERMES/Utils/MatrixFileWritting.cpp` l. 589 for volumes, l. 1199 for surfaces). In the complex-frequency mode they
+print instead the real and imaginary parts of the complex frequency as read from its input file, with no 2π
+(l. 662-663, 1272-1273), so the "Hz" of the table holds in the frequency mode only (read from the source).
 
 **Checked:** only the two frequency rows were run: `ProblemFrequency = 188495559215.39` gives the 30 GHz wave of
 item 1, and the `Integrals/` files print 2.9999999999999996e+10 in their frequency column. The other rows were not
@@ -48,7 +53,7 @@ run.
 
 ## 3. Boundary faces: the node order sets the normal
 
-ERMES never looks at the tetrahedron next to a boundary face. Each boundary triangle P0 P1 P2 takes its unit normal n
+To orient a boundary face, ERMES does not look at the tetrahedron next to it. Each boundary triangle P0 P1 P2 takes its unit normal n
 from its own three nodes, along
 
     (P2 − P0) × (P1 − P0)
@@ -77,7 +82,7 @@ Where the direction matters:
   holds. Each face's normal comes from the same cross product and is averaged at each node
   (`Modeler::Calculate_Contact_Normals` and `Set_AvgNormals_Contact`, `sources/modeler.cpp` l. 471-540), so faces
   with mixed orientation spoil the average. The contact matrix itself uses only n n (`Get_Contact_Matrix_FullWave`),
-  and which side is which is set by the two materials (the one with the larger |ε| is the "R" side), so turning the
+  and which side is which is set by the two materials (the one with the larger |ε + iσ/ω| is the "R" side, l. 181-190), so turning the
   whole surface round changes nothing. Read from the source, not run.
 
 Where it does not matter: the `GRC` and `FF` stiffness terms are quadratic in n (read from the source).
@@ -100,9 +105,9 @@ and its `.info` and `.err` files hold no warning. The same on a λ/12 mesh: 7.1e
 
 **The rows of an integrals file.** `Integrals/Surface-<id>-Integrals.dat` and `Volume-<id>-Integrals.dat` get five
 rows for each frequency, in this order: E, H, B, J, and last S (surfaces) or F (volumes). Every row starts with the
-frequency in Hz (item 2). In the E, H, B and J rows the next six columns are the modulus and the phase (rad) of the
-integral of each complex component, |∫F_x| and arg ∫F_x, then the same for y and z, and the last two are ∫|F| and
-∫|F|², with |F|² = |F_x|² + |F_y|² + |F_z|². The last row differs:
+frequency in Hz (item 2). In the E, H, B and J rows, with V standing for that row's field, the next six columns are the modulus and
+the phase (rad) of the integral of each complex component, |∫V_x| and arg ∫V_x, then the same for y and z, and the
+last two are ∫|V| and ∫|V|², with |V|² = |V_x|² + |V_y|² + |V_z|². The last row differs:
 - **S (surfaces):** the integrals of the components of E × H̄ (modulus and phase), then |∫ J·n dS| and
   ∫ Re(E × H̄)·n dS, the column of the bullet above (`MatrixFileWritting.cpp` l. 1247-1252; `modeler.cpp`
   l. 5605-5618).
@@ -111,7 +116,8 @@ integral of each complex component, |∫F_x| and arg ∫F_x, then the same for y
   again without the ½ of the time-averaged power (`MatrixFileWritting.cpp` l. 589-641; the sums in
   `Modeler::Generate_Vol_Intgrl_Element_FullWave`, `modeler.cpp` l. 5313-5420).
 
-The layout was read from the source and seen in the files of a run with three surfaces and one volume; only the S
+The layout was read from the source and seen in the files of a run with three surfaces and one volume, in vacuum,
+so its J and F rows were zero; only the S
 row's last column was checked against an independent number (below). The complex-frequency mode writes two frequency
 columns, Re and Im, in place of the one.
 
@@ -159,7 +165,10 @@ ERMES normalises k̂, removes from p̂ its part along k̂, and takes the perpend
 (l. 996-1019). At the waist the field falls as exp(−x²/w²) across it (from the beam's complex parameter, with the
 Rayleigh range ½ k w², l. 1063-1064 and 1140-1174), so w is the radius at which the field falls to 1/e. If either
 radius is zero or negative, or p̂ is parallel to k̂, the face gets no source and ERMES says nothing (l. 979, 1010).
-These rows were read from the source; the run below set only E_pol, a round waist and the Standard port. For a beam at normal incidence with its waist
+The entries are the same for the other element orders (`GenericRobin_1eg`, `1st`, `2nd`, `3sb`). The beam port's
+Robin coefficient uses ε₀ and μ₀ whatever the material next to the face (`Calculate_jK_div_Mu`, l. 236-245), so the
+source face should border vacuum. These rows were read from the source; the run below set only E_pol, a round waist
+and the Standard port. For a beam at normal incidence with its waist
 on the source face, the amplitude is the peak field at the centre of the waist, and the beam carries
 P = π w_pol w_per (E_pol² + E_per²) / (4 η₀); with one polarisation and a round waist, P = π w₀² E₀² / (4 η₀).
 
@@ -167,8 +176,8 @@ P = π w_pol w_per (E_pol² + E_per²) / (4 η₀); with one polarisation and a 
 6λ × 6λ × 3λ (30 GHz, w₀ = 1.5λ, E₀ = 1 V/m), the injected power reported by `ProblemType = Calculate_Power_Balance;`
 matches π w₀² E₀² / (4 η₀) = 4.684e-7 W to 3.1e-3 on a λ/2.5 mesh and to 9.2e-4 on a λ/3 mesh. ERMES computes
 this power from the solved field, not from the formula: on each source face it adds Im[x^H (A x − b)] / (2ω), with
-x the solved unknowns and A, b the face's matrix and source (`Modeler::Ini_Power_Balance` and `End_Power_Balance`,
-`sources/modeler.cpp` l. 9376-9437 and 9564-9590). So the check is not circular, but it measures the net power in
+x the solved unknowns and A, b the face's matrix and source (`Modeler::Add_Element_Power`, `sources/modeler.cpp`
+l. 9450-9561, the face branch at l. 9550-9555), and `End_Power_Balance` (l. 9570-9590) sums these into P_in. So the check is not circular (read from the source), but it measures the net power in
 through the source face: the incident power less any power that comes back out through it. The peak field
 itself was not checked in this run: the box field read at the nodes is 5-8 % above E₀, as item 5 leads one to
 expect.
