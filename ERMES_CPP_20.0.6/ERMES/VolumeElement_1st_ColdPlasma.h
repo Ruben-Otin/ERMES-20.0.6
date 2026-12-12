@@ -29,6 +29,13 @@ namespace Kratos
             mpColdPlasma = pColdPlasma; 
         }
 
+        // The Modeler decides from the plasma material number of the -12 file ( Modeler::Is_Plasma_Material ),
+        // replacing the exact-vacuum test of SetPlasmaIHL()
+        void SetIsPlasma( bool IsPlasma )
+        {
+            mIs_IHL = !IsPlasma;
+        }
+
         void SetPeso( double Peso ) 
         { 
             mPeso = Peso;        

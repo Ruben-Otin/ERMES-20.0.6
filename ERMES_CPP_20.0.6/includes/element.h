@@ -115,6 +115,7 @@ namespace Kratos
         virtual void SetNormalType( std::map<unsigned int, char>& Type_Of_BCNormal ){}
 
         virtual void SetPlasmaModel( ColdPlasma::Pointer pColdPlasma ){}
+        virtual void SetIsPlasma( bool IsPlasma ){}   // cold-plasma volume elements: plasma or an ordinary ( IHL ) material
 
         virtual void SetPotentials( bool PotentialsOn ){}
         virtual void SetImpJCharge( bool ImpJChargeOn ){}   // ERMES 20.0.6: Imp_J_charge On/Off ( J source elements )

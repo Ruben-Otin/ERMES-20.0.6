@@ -167,6 +167,7 @@ namespace Kratos
 
         void Generate_Volume_Element_Electrostatic( int* NodesId, unsigned int PropertiesId );
         void Generate_Volume_Element_ColdPlasma   ( int* NodesId, unsigned int PropertiesId );
+        bool Is_Plasma_Material                   ( unsigned int MaterialId );
         void Generate_Volume_Element_FullWave     ( int* NodesId, unsigned int PropertiesId );
         void Generate_Source_Element              ( int* NodesId, unsigned int PropertiesId );
     
@@ -490,6 +491,12 @@ namespace Kratos
     
         bool Is_ElectrostaticMode_On();
         bool Is_ColdPlasmaMode_On   ();
+
+        // Cold-plasma mode needs the plasma data ( ProblemType Load_Cold_Plasma_Parameters, the -12 file ) before Needed_By: stop if it has not been read
+        void Check_Cold_Plasma_Data ( const std::string& Needed_By )
+        {
+            if( mColdPlasmaMode && !mpColdPlasma ) throw std::invalid_argument( "cold-plasma mode, but the plasma data ( ProblemType Load_Cold_Plasma_Parameters, which reads the -12 file ) had not been read before " + Needed_By );
+        }
         bool Is_FullWaveMode_On     ();
 
         bool Is_Potentials_On    ();
@@ -540,6 +547,7 @@ namespace Kratos
         std::map<Dof::Pointer, std::complex<double>, ComparePDof> mPrescribedFixedValue; // Prescribed value of each fixed DOF ( local coordinates )
 
 	    ColdPlasma::Pointer mpColdPlasma;
+        std::set<unsigned int> mPlasmaMaterialsChecked;   // materials already checked by Is_Plasma_Material ( warnings once per run )
 
         ComplexSolver::Pointer mpLinearSolver;
 

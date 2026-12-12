@@ -44,10 +44,10 @@ typedef union {
 
 using Kratos::Exception;
 #define YY_InputCParser_CONSTRUCTOR_PARAM  Kratos::Kernel* pKernel, std::istream* pNewInput, std::ostream* pNewOutput
-#define YY_InputCParser_CONSTRUCTOR_INIT  : mInputCScanner(pNewInput, pNewOutput), mpKernel(pKernel), mpInput(pNewInput)
+#define YY_InputCParser_CONSTRUCTOR_INIT  : mInputCScanner(pNewInput, pNewOutput), mpKernel(pKernel), mpInput(pNewInput), mTokenLine(1), mPrevTokenLine(1), mErrorLine(0)
 #define YY_InputCParser_YY_InputGid_CONSTRUCTOR_CODE  
-#define YY_InputCParser_LEX_BODY  { return mInputCScanner.yylex(yylval); }
-#define YY_InputCParser_MEMBERS   Kratos::InputCScanner mInputCScanner; Kratos::Kernel* mpKernel; std::istream* mpInput; Kratos::String mBlockName;
+#define YY_InputCParser_LEX_BODY  { int token = mInputCScanner.yylex(yylval); mPrevTokenLine = mTokenLine; mTokenLine = mInputCScanner.rNumberOfLines(); return token; }
+#define YY_InputCParser_MEMBERS   Kratos::InputCScanner mInputCScanner; Kratos::Kernel* mpKernel; std::istream* mpInput; Kratos::String mBlockName; int mTokenLine; int mPrevTokenLine; int mErrorLine; int StatementLine(){ return yychar == -2 /* YYEMPTY: no lookahead token is held */ ? mTokenLine : mPrevTokenLine; } int ErrorLine(){ return mErrorLine > 0 ? mErrorLine : StatementLine(); }
  /* %{ and %header{ and %union, during decl */
 #ifndef YY_InputCParser_COMPATIBILITY
 #ifndef YY_USE_CLASS

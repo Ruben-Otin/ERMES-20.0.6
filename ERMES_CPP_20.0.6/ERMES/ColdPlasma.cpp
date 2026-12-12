@@ -1,41 +1,17 @@
 
 #include "ColdPlasma.h"
 #include "Utils/PhysicalConstants.h"
+#include "Utils/InputCheck.h"
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <iomanip>
 #include <cmath>
 #include <cctype>
 #include <algorithm>
 
 namespace Kratos
 {
-	//***************************************************************************************************************************
-	//* - Load plasma data from files.
-	//***************************************************************************************************************************
-	//***************************************************************************************************************************
-	//* - Next non-empty line of the plasma data file, without leading/trailing blanks ( file paths ).
-	//***************************************************************************************************************************
-	String ColdPlasma::Read_Path_Line( std::istream& rStream )
-	{
-		std::string line;
-
-		while( std::getline( rStream, line ) )
-		{
-			std::size_t b = line.find_first_not_of( " \t\r" );
-
-			if( b == std::string::npos ) continue;
-
-			std::size_t e = line.find_last_not_of( " \t\r" );
-
-			line = line.substr( b, e - b + 1 );
-
-			return String( line.c_str() );
-		}
-
-		return String( "" );
-	}
-
 	//***************************************************************************************************************************
 	//* - Load plasma data from files ( written by 12-Cold_Plasma.bas ).
 	//***************************************************************************************************************************
@@ -49,102 +25,69 @@ namespace Kratos
 			Send_Error_Msg_Str( "Error opening cold plasma data file " + data_file_name, "Please, check the plasma input files." );
 		}
 
-		// Plasma material Id
-		dataFile >> mMaterialId;
+		dataFile.close();
 
-		if( dataFile.eof() )
+		// Read token by token, counting the lines ( Utils/InputCheck.h )
+		ErmesInput::Reader reader( data_file_name );
+
+		// An empty file: no plasma material applied in GiD
+		if( reader.At_End() )
 		{
 			Send_Error_Msg( "No cold plasma applied", "Please, apply plasma material to volumes." );
 		}
 
-		// Plasma geometry type:
-		// 0 = Flat1D
-		// 1 = Curved
-		// 2 = Full3D 
-		// 3 = Tensor
-		dataFile >> mGeometryExtType;
-
-		// Poloidal curvatures
-		dataFile >> mPoloidalCurv_ne;
-		dataFile >> mPoloidalCurv_Be;
-
-		// First point of the 1D measurement line
-		mL1_O.resize( 3 );
-
-		dataFile >> mL1_O[ 0 ];
-		dataFile >> mL1_O[ 1 ];
-		dataFile >> mL1_O[ 2 ];
-
-		// Coordinates of the center of the tokamak
-		mTK_O.resize( 3 );	
-
-		dataFile >> mTK_O[ 0 ];
-		dataFile >> mTK_O[ 1 ];
-		dataFile >> mTK_O[ 2 ];
-
-		// Central axis of the tokamak
-		mTK_n.resize( 3 );
-
-		dataFile >> mTK_n[ 0 ];
-		dataFile >> mTK_n[ 1 ];
-		dataFile >> mTK_n[ 2 ];
-
-		// Electron density data file
+		// 12-Cold_Plasma.bas writes one block per material of type cold_plasma. Every block's material is plasma, and the
+		// parameters are those of the first block, as in the release ( which read the first block only ).
 		String eDensityFile;
-
-		// File paths are read as whole lines: they may contain spaces ( e.g. Windows folders )
-		eDensityFile = Read_Path_Line( dataFile );
-
-		// External static B fields data file
 		String sBfieldsFile;
 
-		sBfieldsFile = Read_Path_Line( dataFile );
+		Read_Block( reader, eDensityFile, sBfieldsFile );
 
-		// Densities relative to the electron density
-		dataFile >> mH1_div_ne;
-        dataFile >> mH2_div_ne;
-        dataFile >> mH3_div_ne;
+		mPlasmaMaterialIds.push_back( mMaterialId );
 
-        dataFile >> mHe3_q1_div_ne;
-        dataFile >> mHe3_q2_div_ne;
+		const std::string FirstParameters = Parameters_Text( eDensityFile, sBfieldsFile );
 
-        dataFile >> mHe4_q1_div_ne;
-        dataFile >> mHe4_q2_div_ne;
+		while( !reader.At_End() )
+		{
+			const int BlockLine = reader.Line();
 
-        dataFile >> mBe9_q1_div_ne;
-        dataFile >> mBe9_q2_div_ne;
-        dataFile >> mBe9_q3_div_ne;
-        dataFile >> mBe9_q4_div_ne;
+			ColdPlasma Block( mBase_FileName );
+			String BlockDensityFile;
+			String BlockBfieldsFile;
 
-        dataFile >> mNe20_q10_div_ne; 
-        dataFile >> mNi60_q20_div_ne; 
-        dataFile >> mW184_q25_div_ne;
+			try
+			{
+				Block.Read_Block( reader, BlockDensityFile, BlockBfieldsFile );
+			}
+			catch( const std::invalid_argument& e )
+			{
+				std::ostringstream msg;
+				msg << e.what() << " ( in the plasma block that starts at " << ErmesInput::Where( data_file_name, BlockLine ) << " )";
+				throw std::invalid_argument( msg.str() );
+			}
 
-        // Matrix storage format: 
-		// 0 = Full_matrix
-		// 1 = Herm-Full
-		// 2 = Herm-Symm 
-        dataFile >> mMatrixStorageFormat;
+			if( Is_Plasma_Material_Id( Block.mMaterialId ) )
+			{
+				std::ostringstream msg;
+				msg << ErmesInput::Where( data_file_name, BlockLine ) << ": plasma material " << Block.mMaterialId << " has a second block";
+				throw std::invalid_argument( msg.str() );
+			}
 
-        // Elements matrix tolerance
-        dataFile >> mKij_Tol;
+			mPlasmaMaterialIds.push_back( Block.mMaterialId );
 
-        // E parallel tolerance
-        dataFile >> mEpar_Tol;
+			if( Block.Parameters_Text( BlockDensityFile, BlockBfieldsFile ) != FirstParameters )
+			{
+				std::cout << "WARNING: the block of plasma material " << Block.mMaterialId << " ( " << ErmesInput::Where( data_file_name, BlockLine )
+				          << " ) has parameters other than those of the first block ( plasma material " << mMaterialId
+				          << " ): they are not used; every plasma material uses the first block's, as in the ERMES 20.0.6 release." << std::endl;
+			}
+		}
 
-        // Damping mode:
-		// 0 = No_damping
-		// 1 = Background_ctc
-		// 2 = Background_den
-		// 3 = ComplexFreq_all
-		// 4 = ComplexFreq_ele 
-        dataFile >> mDamping_mode;
-
-		// Damping value
-		dataFile >> mDamping_value;
-
-		// Closing cold plasma data file
-        dataFile.close();
+		std::cout << "Cold plasma data read from " << data_file_name << " : plasma material" << ( mPlasmaMaterialIds.size() > 1 ? "s" : "" );
+		for( std::size_t i = 0; i < mPlasmaMaterialIds.size(); i++ ) std::cout << " " << mPlasmaMaterialIds[ i ];
+		std::cout << ", geometry type " << mGeometryExtType
+		          << ", density file '" << eDensityFile << "', B field file '" << sBfieldsFile << "', H1 H2 H3 fractions " << mH1_div_ne << " " << mH2_div_ne << " " << mH3_div_ne
+		          << ", storage " << mMatrixStorageFormat << ", Kij_Tol " << mKij_Tol << ", Epar_Tol " << mEpar_Tol << ", damping mode " << mDamping_mode << ", damping value " << mDamping_value << std::endl;
 
         // Build the species table once ( it is used in every permittivity evaluation )
         Set_Species_Table();
@@ -177,6 +120,124 @@ namespace Kratos
 		    // ERMES 20.0.6: Hermitian storage also requires a Hermitian imported tensor ( it can be lossy with damping off )
 		    Check_Imported_Tensor_vs_Storage();
 		}
+	}
+
+	//***************************************************************************************************************************
+	//* - One block of the -12 file ( one material of type cold_plasma in GiD ) into the members.
+	//***************************************************************************************************************************
+	void ColdPlasma::Read_Block( ErmesInput::Reader& rReader, String& rDensityFile, String& rBfieldsFile )
+	{
+		// Plasma material Id
+		const int IdLine = rReader.Line();
+
+		rReader.Read_Value( "the plasma material number", mMaterialId );
+
+		if( mMaterialId <= 0 ) throw std::invalid_argument( ErmesInput::Where( rReader.File_Name(), IdLine ) + ": the plasma material number must be positive" );
+
+
+		// Plasma geometry type:
+		// 0 = Flat1D
+		// 1 = Curved
+		// 2 = Full3D 
+		// 3 = Tensor
+		rReader.Read_Value( "mGeometryExtType", mGeometryExtType );
+
+		// Poloidal curvatures
+		rReader.Read_Value( "mPoloidalCurv_ne", mPoloidalCurv_ne );
+		rReader.Read_Value( "mPoloidalCurv_Be", mPoloidalCurv_Be );
+
+		// First point of the 1D measurement line
+		mL1_O.resize( 3 );
+
+		rReader.Read_Value( "mL1_O[ 0 ]", mL1_O[ 0 ] );
+		rReader.Read_Value( "mL1_O[ 1 ]", mL1_O[ 1 ] );
+		rReader.Read_Value( "mL1_O[ 2 ]", mL1_O[ 2 ] );
+
+		// Coordinates of the center of the tokamak
+		mTK_O.resize( 3 );	
+
+		rReader.Read_Value( "mTK_O[ 0 ]", mTK_O[ 0 ] );
+		rReader.Read_Value( "mTK_O[ 1 ]", mTK_O[ 1 ] );
+		rReader.Read_Value( "mTK_O[ 2 ]", mTK_O[ 2 ] );
+
+		// Central axis of the tokamak
+		mTK_n.resize( 3 );
+
+		rReader.Read_Value( "mTK_n[ 0 ]", mTK_n[ 0 ] );
+		rReader.Read_Value( "mTK_n[ 1 ]", mTK_n[ 1 ] );
+		rReader.Read_Value( "mTK_n[ 2 ]", mTK_n[ 2 ] );
+
+		// GiD writes each file path on its own line ( 12-Cold_Plasma.bas )
+		rReader.Expect_Line_End( "mTK_n[ 2 ]" );
+
+		// Electron density data file ( file paths are read as whole lines: they may contain spaces, e.g. Windows folders )
+		rDensityFile = String( rReader.Read_Line( "the electron density file path" ).c_str() );
+
+		// External static B fields data file
+		rBfieldsFile = String( rReader.Read_Line( "the B field file path" ).c_str() );
+
+		// Densities relative to the electron density
+		rReader.Read_Value( "mH1_div_ne", mH1_div_ne );
+        rReader.Read_Value( "mH2_div_ne", mH2_div_ne );
+        rReader.Read_Value( "mH3_div_ne", mH3_div_ne );
+
+        rReader.Read_Value( "mHe3_q1_div_ne", mHe3_q1_div_ne );
+        rReader.Read_Value( "mHe3_q2_div_ne", mHe3_q2_div_ne );
+
+        rReader.Read_Value( "mHe4_q1_div_ne", mHe4_q1_div_ne );
+        rReader.Read_Value( "mHe4_q2_div_ne", mHe4_q2_div_ne );
+
+        rReader.Read_Value( "mBe9_q1_div_ne", mBe9_q1_div_ne );
+        rReader.Read_Value( "mBe9_q2_div_ne", mBe9_q2_div_ne );
+        rReader.Read_Value( "mBe9_q3_div_ne", mBe9_q3_div_ne );
+        rReader.Read_Value( "mBe9_q4_div_ne", mBe9_q4_div_ne );
+
+        rReader.Read_Value( "mNe20_q10_div_ne", mNe20_q10_div_ne ); 
+        rReader.Read_Value( "mNi60_q20_div_ne", mNi60_q20_div_ne ); 
+        rReader.Read_Value( "mW184_q25_div_ne", mW184_q25_div_ne );
+
+        // Matrix storage format: 
+		// 0 = Full_matrix
+		// 1 = Herm-Full
+		// 2 = Herm-Symm 
+        rReader.Read_Value( "mMatrixStorageFormat", mMatrixStorageFormat );
+
+        // Elements matrix tolerance
+        rReader.Read_Value( "mKij_Tol", mKij_Tol );
+
+        // E parallel tolerance
+        rReader.Read_Value( "mEpar_Tol", mEpar_Tol );
+
+        // Damping mode:
+		// 0 = No_damping
+		// 1 = Background_ctc
+		// 2 = Background_den
+		// 3 = ComplexFreq_all
+		// 4 = ComplexFreq_ele 
+        rReader.Read_Value( "mDamping_mode", mDamping_mode );
+
+		// Damping value
+		rReader.Read_Value( "mDamping_value", mDamping_value );
+	}
+
+	//***************************************************************************************************************************
+	//* - Every parameter of the block in the members, except the material Id, as text ( to compare the blocks ).
+	//***************************************************************************************************************************
+	std::string ColdPlasma::Parameters_Text( const String& DensityFile, const String& BfieldsFile )
+	{
+		std::ostringstream s;
+
+		s << std::setprecision( 17 ) << mGeometryExtType << " " << mPoloidalCurv_ne << " " << mPoloidalCurv_Be;
+
+		for( int i = 0; i < 3; i++ ) s << " " << mL1_O[ i ] << " " << mTK_O[ i ] << " " << mTK_n[ i ];
+
+		s << " '" << DensityFile << "' '" << BfieldsFile << "'"
+		  << " " << mH1_div_ne << " " << mH2_div_ne << " " << mH3_div_ne << " " << mHe3_q1_div_ne << " " << mHe3_q2_div_ne
+		  << " " << mHe4_q1_div_ne << " " << mHe4_q2_div_ne << " " << mBe9_q1_div_ne << " " << mBe9_q2_div_ne << " " << mBe9_q3_div_ne
+		  << " " << mBe9_q4_div_ne << " " << mNe20_q10_div_ne << " " << mNi60_q20_div_ne << " " << mW184_q25_div_ne
+		  << " " << mMatrixStorageFormat << " " << mKij_Tol << " " << mEpar_Tol << " " << mDamping_mode << " " << mDamping_value;
+
+		return s.str();
 	}
 
 	//***************************************************************************************************************************

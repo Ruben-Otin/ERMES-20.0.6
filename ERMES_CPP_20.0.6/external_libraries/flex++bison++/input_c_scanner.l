@@ -52,14 +52,16 @@ int yyFlexLexer::yylex()
 
 "+"|"-"               { return yytext[0]; }
 
-[ \t]+ /* remove whitespaces */
+[ \t\r]+ /* remove whitespaces ( and the CR of CRLF line ends, which a Linux build reads ) */
 
 [[:digit:]]+ {
           sscanf(yytext,"%d",&yylval.integer_value);
           return InputCParser::INTEGER_TOKEN;
          }
 
-[[:digit:]]+"."[[:digit:]]* {
+[[:digit:]]+"."[[:digit:]]*([eE][+-]?[[:digit:]]+)?|[[:digit:]]+[eE][+-]?[[:digit:]]+ {
+                     /* Reals in standard notation: 1.5, 1., 1.5e-3, 1.5E+02, 1e-3 (the exponent forms were
+                        rejected before; a word that is all digits and one exponent, such as 1e3, is now a real) */
                      sscanf(yytext,"%lf",&yylval.double_value);
                      return InputCParser::DOUBLE_TOKEN;
                     }
@@ -345,3 +347,4 @@ CreateTimeStep     { return InputCParser::CREATE_TIME_STEP_TOKEN;     }
   	          sprintf((yylval.string_value),"%s", yytext);
 	          return InputCParser::WORD_TOKEN;
 	        }
+.                  { return yytext[0] ? (unsigned char) yytext[0] : 1; }   /* any other character ( a stray '*', '!', '#', a byte-order mark, a non-ASCII byte ): the parser stops at it with a parse error, instead of the default rule echoing and skipping it. As unsigned char: a negative token, or 0, is the end of input to the parser; NUL as 1, which no rule uses */

@@ -16,6 +16,7 @@ namespace Kratos
     
         Input( const String& InputFileName )
         {
+            mFileName   = InputFileName;
             mpInputFile = new std::ifstream( InputFileName );
           
             if( mpInputFile->fail() )
@@ -30,6 +31,7 @@ namespace Kratos
         void SetNewInput( const String& InputFileName )
         {
             delete mpInputFile;
+            mFileName   = InputFileName;
             mpInputFile = new std::ifstream( InputFileName );
         }
     
@@ -43,6 +45,8 @@ namespace Kratos
       protected:
          
         std::ifstream* mpInputFile;        
+
+        String mFileName;   // the file being read, for the error messages
     }; 
 }  
 
