@@ -461,6 +461,7 @@ namespace Kratos
             std::fstream save_Sij( filename, std::ios::out | std::ios::app );
 
             save_Sij.setf( std::ios::scientific, std::ios::floatfield );
+            save_Sij.precision( 16 );   // 17 significant digits: every double reads back exactly
 
             double Mod_Proj = std::abs( pit->second );
             double Pha_Proj = std::arg( pit->second );
@@ -599,6 +600,7 @@ namespace Kratos
             std::fstream save_Vi( filename, std::ios::out | std::ios::app );
 
             save_Vi.setf( std::ios::scientific, std::ios::floatfield );
+            save_Vi.precision( 16 );   // 17 significant digits: every double reads back exactly
 
 			Vector< std::complex<double> > viE = vit->second;
 			Vector< std::complex<double> > viH = VolIntg_H[ vit->first ];
@@ -673,6 +675,7 @@ namespace Kratos
             std::fstream save_Vi( filename, std::ios::out | std::ios::app );
 
             save_Vi.setf( std::ios::scientific, std::ios::floatfield );
+            save_Vi.precision( 16 );   // 17 significant digits: every double reads back exactly
 
 			Vector< std::complex<double> > viE = vit->second;
 			Vector< std::complex<double> > viH = VolIntg_H[ vit->first ];
@@ -1209,6 +1212,7 @@ namespace Kratos
             std::fstream save_Si( filename, std::ios::out | std::ios::app );
 
             save_Si.setf( std::ios::scientific, std::ios::floatfield );
+            save_Si.precision( 16 );   // 17 significant digits: every double reads back exactly
 
 			Vector< std::complex<double> > siE = sit->second;
 			Vector< std::complex<double> > siH = SrfIntg_H[ sit->first ];
@@ -1283,6 +1287,7 @@ namespace Kratos
             std::fstream save_Si( filename, std::ios::out | std::ios::app );
 
             save_Si.setf( std::ios::scientific, std::ios::floatfield );
+            save_Si.precision( 16 );   // 17 significant digits: every double reads back exactly
 
 			Vector< std::complex<double> > siE = sit->second;
 			Vector< std::complex<double> > siH = SrfIntg_H[ sit->first ];
@@ -1380,6 +1385,7 @@ namespace Kratos
         std::fstream NodesFile( NodesFileName, std::ios::out );
 
         NodesFile.setf( std::ios::scientific, std::ios::floatfield );
+        NodesFile.precision( 16 );   // 17 significant digits: every double reads back exactly
         
         Vector< Vector<double> >::iterator cit = NodesCoords.begin();
 
@@ -1445,6 +1451,7 @@ namespace Kratos
         std::fstream NodesFile( NodesFileName, std::ios::out );
 
         NodesFile.setf( std::ios::scientific, std::ios::floatfield );
+        NodesFile.precision( 16 );   // 17 significant digits: every double reads back exactly
         
         Vector< Vector<double> >::iterator cit = NodesCoords.begin();
 
@@ -1473,6 +1480,7 @@ namespace Kratos
         std::fstream FieldsFile( FieldsFileName, std::ios::out | std::ios::app );
 
         FieldsFile.setf( std::ios::scientific, std::ios::floatfield );
+        FieldsFile.precision( 16 );   // 17 significant digits: every double reads back exactly
 
         // Write frequency on file
 		double pi = PhysConst::Pi;
@@ -1505,6 +1513,7 @@ namespace Kratos
         std::fstream FieldsFile( FieldsFileName, std::ios::out | std::ios::app );
 
         FieldsFile.setf( std::ios::scientific, std::ios::floatfield );
+        FieldsFile.precision( 16 );   // 17 significant digits: every double reads back exactly
 
         // Write frequency on file
 		double pi = PhysConst::Pi;
@@ -1537,6 +1546,7 @@ namespace Kratos
         std::fstream FieldsFile( FieldsFileName, std::ios::out | std::ios::app );
 
         FieldsFile.setf( std::ios::scientific, std::ios::floatfield );
+        FieldsFile.precision( 16 );   // 17 significant digits: every double reads back exactly
 
         // Write frequency on file
 		FieldsFile << "# " << std::real( cFreq ) << "   " << std::imag( cFreq ) << std::endl;
@@ -1566,6 +1576,7 @@ namespace Kratos
         std::fstream FieldsFile( FieldsFileName, std::ios::out | std::ios::app );
 
         FieldsFile.setf( std::ios::scientific, std::ios::floatfield );
+        FieldsFile.precision( 16 );   // 17 significant digits: every double reads back exactly
 
         // Write frequency on file
 		FieldsFile << "# " << std::real( cFreq ) << "   " << std::imag( cFreq ) << std::endl;

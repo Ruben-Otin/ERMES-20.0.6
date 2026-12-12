@@ -487,6 +487,32 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 - `windows/ERMES.vcxproj(.filters)`: `ERMES/Utils/MatchedPort.h` added ( header only, used by the Gaussian beam
   elements; it was missing from the project tree ).
 
+## 7. After the 20.0.6 release
+
+### Results files at full precision (`external_libraries/gidpost/source/gidpostInt.cpp`, `ERMES/Utils/MatrixFileWritting.cpp`, `sources/modeler.cpp`) **[output format]**
+- Every real in these files is now written with 17 significant digits, enough to read each double back exactly:
+  - the GiD ASCII results ( `.post.res`, `.post.msh` ): gidpost's ASCII writers ( `CPostFile::Write2D/3D`,
+    `CPostAscii`, `CPostAsciiZ` ) use `%.17g` instead of `%g` ( 6 digits ). `%.17g` drops trailing zeros, so a
+    value can show fewer digits, and integral values print without an exponent;
+  - `Integrals/` ( S parameters, volume and surface integrals ) and `Fields/` ( nodes and field values, both
+    frequency modes ): scientific, 16 digits after the point ( was the stream's default, 6 );
+  - `Integrals/Power_Balance.dat`: the same ( was 9 after the point );
+  - `Export_J_Sources/<name>` ( the electrostatic current that a later run reads back as its J source ): 17
+    significant digits ( was 6 ). A chained run's source therefore changes by up to 5e-6 relative ( half a unit in
+    the sixth digit; 2.9e-7 on a test case ), towards the computed current.
+- Unconditional, with no option: ASCII output is already the opt-in format for reading by other programs ( the
+  default is Binary ), the `Integrals/`, `Fields/` and `Export_J_Sources/` files are text in either format, and an
+  option would touch `ERMES.prb`, the `.bas` files and the parser. The cost is the file size: about twice the GiD
+  ASCII results ( on a small test case, `.post.res` grows from 0.50 MB to 1.02 MB ), about 1.6 times the `Fields/`
+  and `Export_J_Sources/` files.
+- Not changed: the binary GiD results ( gidpost 1.7's binary writer `CPostBinary` stores 4-byte floats ), the
+  screen and `.info` printouts, and the `%g` header values in `gidpost.cpp` ( colour line, range tables, step
+  value ). The executables in `ERMES.gid/execs` and the prebuilt gidpost libraries reflect the change once rebuilt.
+- Checked: on a plane-wave case the ASCII field values agree to 1e-13 ( 5e-7 with the 6-digit release ) with a
+  separate finite-element solver of the same discrete problem ( same mesh, basis and constants ); a set of test
+  cases run on the old and new executables gives the same results to each case's tolerance, apart from a new
+  full-precision check ( in a test suite proposed separately ), which the release fails by design.
+
 ---
 
 # ERMES 20.0.5 — corrections and improvements with respect to ERMES 20.0.4

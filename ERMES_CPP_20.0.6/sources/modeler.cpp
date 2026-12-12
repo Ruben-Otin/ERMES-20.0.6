@@ -9648,7 +9648,7 @@ namespace Kratos
 
         save_Pb.setf( std::ios::scientific, std::ios::floatfield );
 
-        save_Pb << std::setprecision( 9 );
+        save_Pb << std::setprecision( 16 );   // 17 significant digits: every double reads back exactly
 
         save_Pb << std::noshowpos << vf    << "    "
                 << std::showpos   << P_in  << "    "
@@ -10726,6 +10726,9 @@ namespace Kratos
         
         // Open file to write exported currents
         mExportCurrentFile.open( "Export_J_Sources/" + ExpCurrent_FileName, std::fstream::out );
+
+        // 17 significant digits: a later run reads this file back as its J source, and every double reads back exactly
+        mExportCurrentFile.precision( 17 );
 
         // Writing phase
         mExportCurrentFile << ExpCurrent_Phase << std::endl;        
