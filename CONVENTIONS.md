@@ -11,7 +11,7 @@ output precision raised to 17 significant digits (the full-precision change, pro
 to 2e-16 and item 7's to 1e-13 need those digits; the release, which prints 6, shows them only to about 1e-6. Item 6
 ran on the 20.0.6 release. Every run is the same small case unless the item says otherwise: a plane wave launched
 through a plane-wave Robin face (`GRC`) at y = 0 into a box periodic in x and z, at 30 GHz, second-order edge
-elements, mesh λ/6, with |e₀| = 1 V/m.
+elements, mesh λ/6 (λ the vacuum wavelength), with a plane wave of amplitude |e₀| = 1 V/m.
 
 ## 1. Time dependence: e^(−iωt)
 
@@ -47,8 +47,9 @@ uses it as ω, for example in k₀ = ω √(μ₀ ε₀) (item 7). The writers o
 print instead the real and imaginary parts of the complex frequency as read from its input file, with no 2π
 (l. 662-663, 1272-1273), so the "Hz" of the table holds in the frequency mode only (read from the source).
 
-**Checked:** only the two frequency rows were run: `ProblemFrequency = 188495559215.39` gives the 30 GHz wave of
-item 1, and the `Integrals/` files print 2.9999999999999996e+10 in their frequency column. The other rows were not
+**Checked:** only the two frequency rows were run: `ProblemFrequency = 188495559215.38757` (2π × 30 GHz) gives the
+30 GHz wave of item 1, and the `Integrals/` files print 2.9999999999999996e+10 in their frequency column (ω / 2π, one
+rounding below 3e10). The other rows were not
 run.
 
 ## 3. Boundary faces: the node order sets the normal
@@ -72,10 +73,14 @@ Where the direction matters:
   - at normal incidence the two parts cancel and **the source vanishes without a message** (run below);
   - at an angle θ from the normal, the Standard port keeps a fraction tan²(θ/2) of the source: 0.008 at 10°, 0.07 at
     30°, 0.17 at 45° (evaluated from the source matrix above, not run);
-  - with the Matched beam port, the source is zero at every angle (read from the source, not run).
+  - with the Matched beam port, the source is zero at every angle up to 60° from the normal (|k̂·n| ≥ 0.5); on faces
+    at more than 60° the Matched port falls back to the Standard one, with a warning (`Get_Matched_Port_Tensor`,
+    l. 201-215), and the fraction is tan²(θ/2) again (read from the source, not run).
 
-  ERMES can't warn here, since a reversed source face looks like an exit face carrying the same property.
-- **`PSIE` surface integrals:** the normal flux of S and J takes its sign from n (item 4; run).
+  ERMES gives no warning here: from the face's own nodes, a reversed source face is the same as an exit face
+  carrying the same property. Telling them apart takes the tetrahedron next to the face, as in the converter test
+  above.
+- **`PSIE` surface integrals:** the normal flux of S and J takes its sign from n (item 4; run for S, J was zero in that run).
 - **`PEC`, `PMC`, `TEC`:** the face normals are summed at each node, so the faces must be oriented consistently
   (read from the source, not run; what a user would see with mixed orientation was not tried).
 - **Contact surfaces** (dielectric discontinuities, where ERMES pairs the nodes of the two materials): the same
@@ -147,16 +152,16 @@ them on a finer mesh.
 
 ## 6. The Gaussian beam's amplitude
 
-The Gaussian-beam source has two field amplitudes, E_pol and E_per (the two polarisations), and two waist radii,
-w_pol and w_per. The entries of the beam's `GRC` property that hold them (counted from 0;
+The Gaussian-beam source has two field amplitudes, E_1 and E_2 (the two polarisations), and two waist radii,
+w_1 and w_2. The entries of the beam's `GRC` property that hold them (counted from 0;
 `GenericRobin_2eg_FullWave::GetResidualVector_Gauss_Beams`, `ERMES/GenericRobin_2eg_FullWave.cpp`, at the lines
 given):
 
 | Input | Entry | Lines |
 |---|---|---|
-| E_pol, along the polarisation vector: modulus (V/m), phase (rad) | `COMPLEX_NEUMANN_FLOW` [3], [4] | 1030-1031 |
-| E_per, along k̂ × p̂: modulus (V/m), phase (rad) | `COMPLEX_IBC` [0], [1] | 1042-1043 |
-| w_pol, w_per (m) | `COMPLEX_IBC_2o` [0], [1] | 976-977 |
+| E_1, along the polarisation vector: modulus (V/m), phase (rad) | `COMPLEX_NEUMANN_FLOW` [3], [4] | 1030-1031 |
+| E_2, along k̂ × p̂: modulus (V/m), phase (rad) | `COMPLEX_IBC` [0], [1] | 1042-1043 |
+| w_1, w_2 (m) | `COMPLEX_IBC_2o` [0], [1] | 976-977 |
 | Centre of the waist (m) | `COMPLEX_NEUMANN_FLOW` [0], [1], [2] | 1067-1069 |
 | Polarisation vector p̂; beam direction k̂ | `SINUSOIDAL_SURFACE_CURRENT` [0-2]; [3-5] | 984-995 |
 | Port type: 3 Standard, 4 Matched | `COMPLEX_NEUMANN_FLOW` [5] | 179, 239 |
@@ -167,10 +172,11 @@ Rayleigh range ½ k w², l. 1063-1064 and 1140-1174), so w is the radius at whic
 radius is zero or negative, or p̂ is parallel to k̂, the face gets no source and ERMES says nothing (l. 979, 1010).
 The entries are the same for the other element orders (`GenericRobin_1eg`, `1st`, `2nd`, `3sb`). The beam port's
 Robin coefficient uses ε₀ and μ₀ whatever the material next to the face (`Calculate_jK_div_Mu`, l. 236-245), so the
-source face should border vacuum. These rows were read from the source; the run below set only E_pol, a round waist
+source face should border vacuum. These rows were read from the source; the run below set only E_1, a round waist
 and the Standard port. For a beam at normal incidence with its waist
 on the source face, the amplitude is the peak field at the centre of the waist, and the beam carries
-P = π w_pol w_per (E_pol² + E_per²) / (4 η₀); with one polarisation and a round waist, P = π w₀² E₀² / (4 η₀).
+P = π w_1 w_2 (E_1² + E_2²) / (4 η₀), with η₀ the impedance of free space; with one polarisation and a round waist
+of radius w₀ and amplitude E₀, P = π w₀² E₀² / (4 η₀).
 
 **Checked** (power only, one polarisation, round waist, normal incidence, Standard port): in a vacuum box of
 6λ × 6λ × 3λ (30 GHz, w₀ = 1.5λ, E₀ = 1 V/m), the injected power reported by `ProblemType = Calculate_Power_Balance;`
