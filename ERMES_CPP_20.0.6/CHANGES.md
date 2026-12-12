@@ -498,16 +498,17 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
     frequency modes ): scientific, 16 digits after the point ( was the stream's default, 6 );
   - `Integrals/Power_Balance.dat`: the same ( was 9 after the point );
   - `Export_J_Sources/<name>` ( the electrostatic current that a later run reads back as its J source ): 17
-    significant digits ( was 6 ). A chained run's source therefore changes by up to about 1e-6 relative, towards
-    the computed current.
+    significant digits ( was 6 ). A chained run's source therefore changes by up to 5e-6 relative ( half a unit in
+    the sixth digit; 2.9e-7 on a test case ), towards the computed current.
 - Unconditional, with no option: ASCII output is already the opt-in format for reading by other programs ( the
   default is Binary ), and an option would touch `ERMES.prb`, the `.bas` files and the parser. The cost is the file
-  size: about twice the ASCII results ( `.post.res` of a 1 MB test case: 0.49 MB before, 1.00 MB after ).
+  size: about twice the ASCII results ( on a small test case, `.post.res` grows from 0.49 MB to 1.00 MB ).
 - Not changed: the binary GiD results ( gidpost 1.7's binary writer `CPostBinary` stores 4-byte floats ), the
   screen and `.info` printouts, and the `%g` header values in `gidpost.cpp` ( colour line, range tables, step
   value ). The executables in `ERMES.gid/execs` and the prebuilt gidpost libraries reflect the change once rebuilt.
-- Checked: on a plane-wave case the ASCII field values agree with an independent solver of the same discrete problem
-  to 1e-13 ( 5e-7 with the 6-digit release ); the regression cases give the same results to their tolerance.
+- Checked: on a plane-wave case the ASCII field values agree to 1e-13 ( 5e-7 with the 6-digit release ) with a
+  separate finite-element solver of the same discrete problem ( same mesh, basis and constants ); a set of test
+  cases run on the old and new executables gives the same results to each case's tolerance.
 
 ---
 
