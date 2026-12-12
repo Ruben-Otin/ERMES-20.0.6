@@ -491,10 +491,12 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 
 ### Clear input errors (`includes/gid_input.h`, `includes/input.h`, `external_libraries/flex++bison++/input_c_parser.y`, `input_c_scanner.l`, `sources/input_c_parser.cpp`, `sources/input_c_scanner.cpp`, `includes/input_c_parser.h`, `sources/modeler.cpp`, `includes/modeler.h`, `sources/kernel.cpp`, `ERMES/ColdPlasma.cpp/.h`, `includes/element.h`, the cold-plasma volume elements, new `ERMES/Utils/InputCheck.h`) **[input checks; results change in cold-plasma mode]**
 - Every error raised as an exception while an input file is read, or while one of its statements runs, names the file
-  and the line ( "in input file T1.dat, line 31" ); a file read by a statement adds its own file and line first. The
-  line is that of the statement that stopped ( its `;`, or the statement's own inside `{ }` blocks and for loops ), or
-  for a parse error the token the parser stopped at ( `GidInput::Read`, `InputCParser::ErrorLine`, `Statement::Run` ).
-  Messages sent through `Send_Error_Msg`, which prints and exits without throwing, are unchanged.
+  and, where there is one, the line ( "in input file T1.dat, line 31" ); a file read by a statement adds its own file
+  and line first. The line is that of the statement that stopped ( its `;`, or the statement's own inside `{ }` blocks
+  and for loops ), or for a parse error the token the parser stopped at ( `GidInput::Read`, `InputCParser::ErrorLine`,
+  `Statement::Run` ). Messages sent through `Send_Error_Msg`, which prints and exits without throwing, are unchanged,
+  and an out-of-memory error is passed on unchanged. In the files read by position the line is where the reader finds
+  the error.
 - Reals in exponent notation are accepted ( `1.5e-3`, `1.5E+02`, `1e-3`; were a parse error ). A word of digits and
   one exponent, such as `1e3`, is now a real.
 - These stop the run with a message ( exit status 1 ), where the release ran on or crashed:
@@ -518,20 +520,21 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
   material with exactly sigma = 0, eps = 1 and mu = 1, and read the first -12 block only. Now every block of the -12
   file ( `12-Cold_Plasma.bas` writes one per material of type cold_plasma ) is a plasma material, with the first
   block's parameters, as before, and a warning if a later block differs; a material with two blocks, or a declared
-  material not in -11, stops the run. A material that is exactly vacuum but not declared is vacuum, and a declared
-  material with other properties is plasma, each with a warning ( new `Modeler::Is_Plasma_Material`, used by the
-  cold-plasma volume elements, imported elements and both sides of the contact matrix ). The release took exact vacuum
-  as plasma on purpose, to allow several plasma volumes; the -12 blocks now do that. A GiD model with the shipped
-  `Vacuum` material beside a cold-plasma material changes: that volume was plasma and is now vacuum. A GiD model whose
-  only exactly-vacuum materials are its cold-plasma ones gives the same results.
+  material not in -11 ( which the release never read ), stops the run. A material that is exactly vacuum but not
+  declared is vacuum, and a declared material with other properties is plasma, each with a warning ( new
+  `Modeler::Is_Plasma_Material`, used by the cold-plasma volume elements, imported elements and both sides of the
+  contact matrix ). The release took exact vacuum as plasma on purpose, to allow several plasma volumes; the -12
+  blocks now do that. A GiD model with the shipped `Vacuum` material beside a cold-plasma material changes: that
+  volume was plasma and is now vacuum. GiD writes every cold_plasma material as exact vacuum, so a GiD model gives the
+  same results when no ordinary material is exact vacuum.
 - The scanner is regenerated from the `.l` with the shipped flex++ ( `-+ -L` ), then the release's two hand edits (
   `#include <iostream>`, `using namespace std;` ). The parser `.cpp` and `.h` carry hand edits not in the `.y`, so
   they are edited by hand to match it, not regenerated ( the `yyrline` table, YYDEBUG only, is stale ).
   `flex++bison++.bat` gives the same scanner: called as `flex++`, the program writes C++ as with `-+`.
 - Checked: 33 cases ( the unchanged deck, controls, accepted input and one per mistake ), made from a T1 waveguide
   deck: all pass on the new build, with the file and lines named; the release fails the 29 that test a change. A test
-  suite of 14 cases gives the same values as the release. Not covered by a case: the cold-plasma contact matrix,
-  imported volume elements, the PMC check.
+  suite of 14 cases gives the same values as the release within its tolerance, 2e-6 ( 13 pass, 1 an expected failure
+  as on the release ). Not covered by a case: the cold-plasma contact matrix, imported volume elements, the PMC check.
 
 ---
 
