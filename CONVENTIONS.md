@@ -49,7 +49,7 @@ print instead the real and imaginary parts of the complex frequency as read from
 
 **Checked:** only the two frequency rows were run: `ProblemFrequency = 188495559215.38757` (2π × 30 GHz) gives the
 30 GHz wave of item 1, and the `Integrals/` files print 2.9999999999999996e+10 in their frequency column (ω / 2π, one
-rounding below 3e10). The other rows were not
+unit in the last place below 3e10). The other rows were not
 run.
 
 ## 3. Boundary faces: the node order sets the normal
@@ -68,14 +68,14 @@ Where the direction matters:
 - **`GRC` plane-wave and Gaussian-beam sources.** The source acting on the incident field is
   (n n − I) − (k̂ n − (k̂·n) I) (`ERMES/GenericRobin_2eg_FullWave.cpp`, l. 695-705 for the plane wave, l. 1082-1092
   for the beam). Its first part is even in n and its second odd. With n out of the domain and the wave at normal
-  incidence it gives a source of twice the incident tangential field in magnitude, the usual Robin source (its
-  overall sign is set where the residual is assembled).
+  incidence it gives −2 times the incident tangential field, the usual Robin source; the residual adds jk/μ times its
+  integral over the face (l. 777, 797; beam l. 1210, 1230).
   If the face is written the other way round:
   - at normal incidence the two parts cancel and **the source vanishes without a message** (run below);
   - at an angle θ from the normal, the Standard port keeps a fraction tan²(θ/2) of the source's magnitude: 0.008 at 10°, 0.07 at
     30°, 0.17 at 45° (evaluated from the source matrix above, not run);
   - with the Matched beam port, the source is zero at every angle up to 60° from the normal (|k̂·n| ≥ 0.5); on faces
-    at more than 60° the Matched port falls back to the Standard one, with a warning (`Get_Matched_Port_Tensor`,
+    at more than 60° the Matched port falls back to the Standard one, with a warning on screen, printed once per run (`Get_Matched_Port_Tensor`,
     l. 201-215), and the fraction is tan²(θ/2) again (read from the source, not run).
 
   ERMES gives no warning here: from the face's own nodes, a reversed source face is the same as an exit face
@@ -141,7 +141,7 @@ that share it, of each element's field at that vertex (`Calculate_E_Element`). W
 **Checked:** in the plane-wave case, averaged over an interior plane (y = 4L/9 on the λ/6 mesh, L/2 on the λ/12 mesh,
 L the box length):
 
-| Mesh | \|E\| at the nodes | η₀\|H\| at the nodes | Poynting vector at the nodes, over the plane-wave value |
+| Mesh | \|E\| at the nodes | η₀\|H\| at the nodes (η₀ the impedance of free space) | Poynting vector at the nodes, over the plane-wave value |
 |---|---|---|---|
 | λ/6 | 1.028 | 1.085 | 1.115 |
 | λ/12 | 1.0075 | 1.022 | 1.030 |
@@ -162,7 +162,7 @@ given):
 |---|---|---|
 | E_1, along the polarisation vector: modulus (V/m), phase (rad) | `COMPLEX_NEUMANN_FLOW` [3], [4] | 1030-1031 |
 | E_2, along k̂ × p̂: modulus (V/m), phase (rad) | `COMPLEX_IBC` [0], [1] | 1042-1043 |
-| w_1, w_2 (m) | `COMPLEX_IBC_2o` [0], [1] | 976-977 |
+| w_1, along p̂; w_2, along k̂ × p̂: 1/e field radii (m) | `COMPLEX_IBC_2o` [0], [1] | 976-977, 1161-1165 |
 | Centre of the waist (m) | `COMPLEX_NEUMANN_FLOW` [0], [1], [2] | 1067-1069 |
 | Polarisation vector p̂; beam direction k̂ | `SINUSOIDAL_SURFACE_CURRENT` [0-2]; [3-5] | 984-995 |
 | Port type: 3 Standard, 4 Matched | `COMPLEX_NEUMANN_FLOW` [5] | 179, 239 |
@@ -176,7 +176,7 @@ Robin coefficient uses ε₀ and μ₀ whatever the material next to the face (`
 source face should border vacuum. These rows were read from the source; the run below set only E_1, a round waist
 and the Standard port. For a beam at normal incidence with its waist
 on the source face, the amplitude is the peak field at the centre of the waist, and the beam carries
-P = π w_1 w_2 (E_1² + E_2²) / (4 η₀), with η₀ the impedance of free space; with one polarisation and a round waist
+P = π w_1 w_2 (|E_1|² + |E_2|²) / (4 η₀); with one polarisation and a round waist
 of radius w₀ and amplitude E₀, P = π w₀² E₀² / (4 η₀).
 
 **Checked** (power only, one polarisation, round waist, normal incidence, Standard port): in a vacuum box of
