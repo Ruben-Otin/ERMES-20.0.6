@@ -515,12 +515,13 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
   - -17 complex frequency: exactly 2 numbers ( more were read on; a missing file did not stop the run );
   - -12 cold plasma: each value one whole token of its type, so a missing value, an integer field given a real, or a
     value too many stops at its line ( every later value was read shifted ). Text the release never read now stops
-    too: anything after the blocks, or a density path on the same line as the tokamak axis.
+    too: anything after the blocks. So does a density path on the same line as the tokamak axis, which the release
+    took as the path.
 - Cold plasma **[results change]**: the plasma is the material declared in the -12 file. The release made plasma every
   material with exactly sigma = 0, eps = 1 and mu = 1, and read the first -12 block only. Now every block of the -12
   file ( `12-Cold_Plasma.bas` writes one per material of type cold_plasma ) is a plasma material, with the first
   block's parameters, as before, and a warning if a later block differs; a material with two blocks, or a declared
-  material not in -11 ( which the release never read ), stops the run. A material that is exactly vacuum but not
+  material not in -11 ( which the release never used ), stops the run. A material that is exactly vacuum but not
   declared is vacuum, and a declared material with other properties is plasma, each with a warning ( new
   `Modeler::Is_Plasma_Material`, used by the cold-plasma volume elements, imported elements and both sides of the
   contact matrix ). The release took exact vacuum as plasma on purpose, to allow several plasma volumes; the -12
