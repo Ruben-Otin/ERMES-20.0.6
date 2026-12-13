@@ -1,0 +1,75 @@
+{
+ "name": "06-t2-short",
+ "claim": "A WR-90 guide shorted at the far end gives arg S11 = +0.9114789 rad, at order 1.5 or more, with a fine-mesh error under 2.5e-4 rad.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "T2",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "T2",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1872,
+  "N2": 6600,
+  "D": 3,
+  "r": 1.522,
+  "h_mm": [
+   3,
+   2
+  ],
+  "formulation": "EDG_2nd",
+  "tets": {
+   "h1": 1872,
+   "h2": 6600
+  }
+ },
+ "quantities": [
+  {
+   "name": "argS11",
+   "judged": true,
+   "norm": "abs",
+   "unit": "rad",
+   "reference": 0.9114789042827273,
+   "reference_source": "pi + 2 beta L for beta of the TE10 mode, the exact TE10 solution",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "cap",
+    "e_cap": 0.00025
+   }
+  },
+  {
+   "name": "absS11_minus_1",
+   "judged": false
+  },
+  {
+   "name": "S_all",
+   "judged": false
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 3.65,
+  "peak_mem_gb": 0.369,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/T2.info": "ceb742805689e70a2d5324c58193141f86339b30adf87153218ad365f00a5f41",
+  "h1/SParameter-S_1_1.dat": "818986f21d1ff81c77449cf1f03d067d66bc1dc25450e2d6014bc12b1b9fbb67",
+  "h2/T2.info": "7a2fa0cc5f15417b1042466884f45c4bbee792ca616727e9fe49438777046a4e",
+  "h2/SParameter-S_1_1.dat": "3d52efc63a44fdb588f801baca95ed1270c3ac693558e9da25f74e30e5c18e50"
+ },
+ "generated_inputs": {}
+}

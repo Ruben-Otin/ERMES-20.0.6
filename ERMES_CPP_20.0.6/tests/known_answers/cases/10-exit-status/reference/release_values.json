@@ -1,0 +1,28 @@
+{
+ "exe": "ERMES_20.0.6.exe",
+ "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+ "date": "2026-12-11",
+ "values": {
+  "last_info_line": {
+   "ok-direct": "ERMES analysis finished.",
+   "noconv": "ERMES analysis finished, but 1 linear solve(s) did not converge.",
+   "lu-retry": "ERMES analysis finished, but 1 linear solve(s) did not converge.",
+   "bad-parse": "ERMES analysis stopped with an error.",
+   "missing-file": "ERMES analysis stopped with an error.",
+   "plasma-empty": "ERMES analysis stopped with an error.",
+   "plasma-missing": "ERMES analysis stopped with an error."
+  },
+  "S_ok_direct": {
+   "S11": {
+    "dB": -114.5395,
+    "abs": 1.875109e-06,
+    "arg_rad": 1.862287
+   },
+   "S21": {
+    "dB": -4.479563e-05,
+    "abs": 0.9999948,
+    "arg_rad": -1.115117
+   }
+  }
+ }
+}

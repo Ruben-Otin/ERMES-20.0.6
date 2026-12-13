@@ -1,0 +1,76 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: RME 1st
+Impr J charge: Off
+AV potentials: Off
+Stabilization: On
+Angular  freq: 9e+09 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Done.
+
+Building linear system...
+Building finished in 0 seconds.
+
+Solving linear system...
+
+Iterative solver: Quasi-Minimal Residual
+Preconditioner  : Diagonal
+
+it = 1   res = 0.745648
+
+!!!!!!!!!!! NO CONVERGENCE !!!!!!!!!!!
+
+||b||             = 1.35258e+07
+||Ax-b||          = 1.00855e+07
+||Ax-b||/||b||    = 0.745648
+
+Max. iterations: 1
+Tolerance      : 1e-06
+Problem size   : 896
+
+Iterations     : 1
+Time spent     : 0 seconds
+
+WARNING:
+The linear system did not converge.
+ERMES will end with exit status 2.
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+------------------------------------------------------------
+Frequency: 9e+09
+
+|S11| = -5.561989e-01 dB [ 9.379724e-01, -2.643229e+00 rad ]
+|S21| = -inf dB [ 0.000000e+00, -3.141593e+00 rad ]
+------------------------------------------------------------
+
+Writing scattering parameters on files...
+Done.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+Printing double mod(E)...
+Printing vector iH...
+Printing vector rH...
+Printing double mod(H)...
+Printing vector iJ...
+Printing vector rJ...
+Printing double mod(J)...
+Printing vector iB...
+Printing vector rB...
+Printing double mod(B)...
+
+ERMES analysis finished, but 1 linear solve(s) did not converge.
+

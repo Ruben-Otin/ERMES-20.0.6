@@ -1,0 +1,94 @@
+{
+ "name": "02-te10-port-area",
+ "claim": "S-parameters of a port with unequal triangles are right: each triangle weighted by its area (B2G, graded port mesh; the area weighting taken into 20.0.6).",
+ "runs": [
+  {
+   "id": "h1-lossless",
+   "dir": "h1/lossless",
+   "problem": "WG",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h1-lossy",
+   "dir": "h1/lossy",
+   "problem": "WG",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2-lossless",
+   "dir": "h2/lossless",
+   "problem": "WG",
+   "mesh": "h2",
+   "expect_status": 0
+  },
+  {
+   "id": "h2-lossy",
+   "dir": "h2/lossy",
+   "problem": "WG",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 7346,
+  "N2": 14719,
+  "D": 3,
+  "r": 1.2607,
+  "h_mm": [
+   4,
+   3
+  ],
+  "formulation": "EDG_2nd",
+  "tets": {
+   "h1": 7346,
+   "h2": 14719
+  }
+ },
+ "quantities": [
+  {
+   "name": "alpha",
+   "judged": true,
+   "norm": "rel",
+   "unit": "Np/m",
+   "reference": 0.3413320062084922,
+   "reference_source": "reference/ends.json, B2, robin (alpha of the guide with its ends, the same for N = 15 to 120 in that file; the script that computed it is not included)",
+   "eps_floor": 0.00012,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  },
+  {
+   "name": "S_all",
+   "judged": false
+  }
+ ],
+ "expect": "pass",
+ "pair_reference": "reference/B2G_h{4,3}_p2_{PEC,IBC}.json, ports.robin.S11_area and S21_area (an independent finite-element solver written for these cases on PyMFEM (not included))",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 24.21,
+  "peak_mem_gb": 0.713,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/lossless/WG.info": "7fd51d963deee677b6c31e60147f97866e9cdc88165cfb85098b9fbac39e204d",
+  "h1/lossless/SParameter-S_1_1.dat": "8398d6794b8e9618c06d22e970147397c1b4899cd2c76d65df0fbcdd6a0e083f",
+  "h1/lossless/SParameter-S_2_1.dat": "4d6073e855889338f98e68cc2acde6df63ea91baf2abf842cff7f841efc0d34b",
+  "h1/lossy/WG.info": "0605191f6d7996601f21a8ff4cbde7c4678347ab047a9300f4f8bcfff7854979",
+  "h1/lossy/SParameter-S_1_1.dat": "7d01204907d4cb119b978a99caa710d0eca4847f3a3991797b19ea9994e776f4",
+  "h1/lossy/SParameter-S_2_1.dat": "2a6e4c0f44d55338e8ebbcb8e0c7b36b6abeb3b732cfe03b266cc753691ca48c",
+  "h2/lossless/WG.info": "c89c4c94de1322983554ea66215e4a52d3a3b2c988ff82229e68c3a14dd86b2d",
+  "h2/lossless/SParameter-S_1_1.dat": "f287982ec68e4ac8c11a49c2adec070c49ad02da876a6820fe1a155d390a132e",
+  "h2/lossless/SParameter-S_2_1.dat": "e89690fe0293104a807173486d90b489da50f069d7937281ffd14253dc3542a7",
+  "h2/lossy/WG.info": "ffc0b77835eb22e665e4379027c0e5b11f387996167a2e09d7a305b0faf19bcd",
+  "h2/lossy/SParameter-S_1_1.dat": "acfc630848c48174450c5ad4d19a0197fbf4db02d04ebe957173874bab6bd134",
+  "h2/lossy/SParameter-S_2_1.dat": "0dffa6a8f00bd149243de2d2a149631ddb81a7d8d3a1c9f9a2b010444425fb9f"
+ },
+ "generated_inputs": {}
+}

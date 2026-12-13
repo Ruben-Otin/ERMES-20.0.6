@@ -1,0 +1,116 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: EDGE 2nd
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 9e+09 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Done.
+
+Building linear system...
+Building finished in 1 seconds.
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU
+
+Direct solver: n = 39158, nnz(A) = 1543644, complex symmetric ( LDL^T ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 0 s,  supernodes = 2369,  largest front = 1092
+Predicted memory: factors 0.157417 GB + work 0.0355382 GB + GMRES 0.0355935 GB + in use 0.150558 GB = peak 0.379107 GB   ( job memory limit 4 GB )
+Operations ~ 2.61093e+09,  estimated factorization time ~ 1.74062 s ( rough )
+
+Factorizing...
+  10%   elapsed 0 s,  estimated remaining 0 s
+  20%   elapsed 0 s,  estimated remaining 0 s
+  30%   elapsed 0 s,  estimated remaining 0 s
+  40%   elapsed 1 s,  estimated remaining 1.18659 s
+  50%   elapsed 1 s,  estimated remaining 0.995869 s
+  60%   elapsed 1 s,  estimated remaining 0.656536 s
+  70%   elapsed 1 s,  estimated remaining 0.405834 s
+  80%   elapsed 1 s,  estimated remaining 0.238626 s
+  90%   elapsed 1 s
+Factorization time = 1 s,  perturbed pivots = 0
+GMRES iterations = 500,  ||Ax-b||/||b|| = 1.0057e-13,  solution time = 17 s
+Measured peak memory = 0.36105 GB ( predicted 0.379107 GB )
+
+Refactorizing as a general matrix ( LU with partial pivoting )...
+Direct solver: n = 39158, nnz(A) = 1543644, general ( LU ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 0 s,  supernodes = 2369,  largest front = 1092
+Predicted memory: factors 0.269948 GB + work 0.0355382 GB + GMRES 0.0355935 GB + in use 0.151173 GB = peak 0.492252 GB   ( job memory limit 4 GB )
+Operations ~ 5.22186e+09,  estimated factorization time ~ 3.48124 s ( rough )
+
+Factorizing...
+  10%   elapsed 0 s,  estimated remaining 0 s
+  20%   elapsed 0 s,  estimated remaining 0 s
+  30%   elapsed 1 s,  estimated remaining 2.2759 s
+  40%   elapsed 1 s,  estimated remaining 1.18659 s
+  50%   elapsed 1 s,  estimated remaining 0.995869 s
+  60%   elapsed 1 s,  estimated remaining 0.656536 s
+  70%   elapsed 2 s,  estimated remaining 0.811669 s
+  80%   elapsed 2 s,  estimated remaining 0.477253 s
+  90%   elapsed 2 s
+Factorization time = 2 s,  perturbed pivots = 0
+GMRES iterations = 500,  ||Ax-b||/||b|| = 1.09971e-13,  solution time = 15 s
+Measured peak memory = 0.483631 GB ( predicted 0.492252 GB )
+
+!!!!!!!!!!! NO CONVERGENCE !!!!!!!!!!!
+
+||b||             = 5.82044e+06
+||Ax-b||          = 6.40081e-07
+||Ax-b||/||b||    = 1.09971e-13
+
+Max. iterations: 1000000
+Tolerance      : 0
+Problem size   : 39158
+
+Iterations     : 500
+Time spent     : 35 seconds
+
+WARNING:
+The linear system did not converge.
+ERMES will end with exit status 2.
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+------------------------------------------------------------
+Frequency: 9e+09
+
+|S11| = -1.145395e+02 dB [ 1.875109e-06, +1.862287e+00 rad ]
+|S21| = -4.479563e-05 dB [ 9.999948e-01, -1.115117e+00 rad ]
+------------------------------------------------------------
+
+Writing scattering parameters on files...
+Done.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+Printing double mod(E)...
+Printing vector iH...
+Printing vector rH...
+Printing double mod(H)...
+Printing vector iJ...
+Printing vector rJ...
+Printing double mod(J)...
+Printing vector iB...
+Printing vector rB...
+Printing double mod(B)...
+
+ERMES analysis finished, but 1 linear solve(s) did not converge.
+

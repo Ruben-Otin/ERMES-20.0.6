@@ -1,0 +1,144 @@
+{
+ "name": "03-stage1",
+ "claim": "Wall loss (B2, 100 mm, with its ends) and a dielectric slab (B3, eps_r = 2.2) give the exact S-parameters at order 1.5 or more on Gmsh meshes of 4 and 2 mm, and agree with an independent finite-element solver.",
+ "runs": [
+  {
+   "id": "h1-b2-lossless",
+   "dir": "h1/b2-lossless",
+   "problem": "WG",
+   "mesh": "b2-h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h1-b2-lossy",
+   "dir": "h1/b2-lossy",
+   "problem": "WG",
+   "mesh": "b2-h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h1-b3",
+   "dir": "h1/b3",
+   "problem": "WG",
+   "mesh": "b3-h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2-b2-lossless",
+   "dir": "h2/b2-lossless",
+   "problem": "WG",
+   "mesh": "b2-h2",
+   "expect_status": 0
+  },
+  {
+   "id": "h2-b2-lossy",
+   "dir": "h2/b2-lossy",
+   "problem": "WG",
+   "mesh": "b2-h2",
+   "expect_status": 0
+  },
+  {
+   "id": "h2-b3",
+   "dir": "h2/b3",
+   "problem": "WG",
+   "mesh": "b3-h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 0,
+  "N2": 0,
+  "D": 3,
+  "r": 0.0,
+  "h_mm": [
+   4,
+   2
+  ],
+  "formulation": "EDG_2nd",
+  "note": "two geometries, so r is per quantity (quantity key meshes)",
+  "tets": {
+   "b2-h1": 2583,
+   "b3-h1": 1672,
+   "b2-h2": 14617,
+   "b3-h2": 7036
+  }
+ },
+ "quantities": [
+  {
+   "name": "alpha_B2",
+   "judged": true,
+   "norm": "rel",
+   "unit": "Np/m",
+   "reference": 0.3413320062084922,
+   "reference_source": "reference/ends.json, B2, robin (alpha of the guide with its ends, the same for N = 15 to 120 in that file; the script that computed it is not included)",
+   "meshes": [
+    "b2-h1",
+    "b2-h2"
+   ],
+   "eps_floor": 0.00012,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  },
+  {
+   "name": "argS21_B3",
+   "judged": true,
+   "norm": "abs",
+   "unit": "rad",
+   "reference": -0.06429739524989833,
+   "reference_source": "exact_b3, the exact two-line formula, computed in quantities.py",
+   "meshes": [
+    "b3-h1",
+    "b3-h2"
+   ],
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  },
+  {
+   "name": "absS11_B3",
+   "judged": false
+  },
+  {
+   "name": "S_all",
+   "judged": false
+  }
+ ],
+ "expect": "pass",
+ "pair_reference": "reference/B{2,3}_h{4,2}_p2_{PEC,IBC}.json, ports.robin.S11_area and S21_area (an independent finite-element solver written for these cases on PyMFEM (not included))",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 24.0,
+  "peak_mem_gb": 0.757,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/b2-lossless/WG.info": "ac5f66dd77fab9476b0430ebab0a6f3ce544debb600e5356af2d8d1c469e79e7",
+  "h1/b2-lossless/SParameter-S_1_1.dat": "cfbb8c80600c40fdbdab16a7a16731d100b91d2ba2dd0f780c4a9f9202dc600f",
+  "h1/b2-lossless/SParameter-S_2_1.dat": "d573e450a9b9e44a087adf9294e14ef4f0766e8b4d131e389c62adbfbfe96beb",
+  "h1/b2-lossy/WG.info": "4f2436a948019b3cc2957cf095cca85e130c72e22ac72317439ff3bdde2468ec",
+  "h1/b2-lossy/SParameter-S_1_1.dat": "f6e02039cd4e0a9385b542561bd2478ab5d7ac38a56fec2986d70375253b9da1",
+  "h1/b2-lossy/SParameter-S_2_1.dat": "f5a6951608d1a76e35bb24bfdd4c9616d93c166d3305c89c6ee4d6ea30febb93",
+  "h1/b3/WG.info": "dec9cc739e7900974de13720b0c5e947dddf3eb28fb3c727f6ff9e7e844e44e0",
+  "h1/b3/SParameter-S_1_1.dat": "5aa41d6cc0f80f5069cd482ab32ae67f0185b5cc12726a2861ab71b963e03d7e",
+  "h1/b3/SParameter-S_2_1.dat": "4189209cb1160a9d7ac43347ba7ee3f751799124fa845c3da62051acdd2f03b2",
+  "h2/b2-lossless/WG.info": "7f909e5276a77f40beef4a3c336f69a4812c9bd1eda1a0b1adea158ba0636c21",
+  "h2/b2-lossless/SParameter-S_1_1.dat": "67af2fa653a20a5138d48f4b1f688b64336e8c58cba9f28d6a6dd3db7f1e35c3",
+  "h2/b2-lossless/SParameter-S_2_1.dat": "c7b39338db8b0696f9af12e6cc6cc18618da2b32465ebfa2b974ba0ce001313d",
+  "h2/b2-lossy/WG.info": "7b6c2362b5fd2d3af3a73c16507ca1a59b72984e1fc4eace7865914a5aaef426",
+  "h2/b2-lossy/SParameter-S_1_1.dat": "3e5a43c7fbbd5b0c2a53c392be81be4ee29540be1bdcb4fe6c71ec36338ba0a1",
+  "h2/b2-lossy/SParameter-S_2_1.dat": "0f1447bad36b0a1c6286856d80ccf85fbbed2fb90cd13734a79ea07c69096850",
+  "h2/b3/WG.info": "6d4f762ead7cd6ca161d23435f21af629a09e09e9e028c7bb6ae28c434ca3df5",
+  "h2/b3/SParameter-S_1_1.dat": "b73d5792f70c309adccc24d9fe69459dae0f6de3dab8fcbc4c7164525acc2737",
+  "h2/b3/SParameter-S_2_1.dat": "27f994e5d520e5ebbb006cd7a0d14bae0b163c958d1ee0b11786c1a559f8560b"
+ },
+ "generated_inputs": {}
+}

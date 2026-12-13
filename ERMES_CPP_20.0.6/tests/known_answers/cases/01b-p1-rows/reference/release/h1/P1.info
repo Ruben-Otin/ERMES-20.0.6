@@ -1,0 +1,70 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: EDGE 1st
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 3e+10 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Front-Back PBC set in 0 seconds.
+Left-Right PBC set in 0 seconds.
+Done.
+
+Building linear system...
+Building finished in 0 seconds.
+
+Periodic boundary conditions with a complex phase factor: non-symmetric system ( full matrix storage ).
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU (Full matrix)
+
+Direct solver: n = 720, nnz(A) = 11280, general ( LU ), threads = 1
+Ordering and symbolic analysis...
+Ordering: approximate minimum degree,  dense kernels: ERMES kernel
+Analysis time = 0 s,  supernodes = 39,  largest front = 182
+Predicted memory: factors 0.00179031 GB + work 0.000987172 GB + GMRES 0.000654459 GB + in use 0.00412369 GB = peak 0.00755563 GB   ( job memory limit 4 GB )
+Operations ~ 1.04353e+07,  estimated factorization time ~ 0.00695684 s ( rough )
+
+Factorizing...
+  10%   elapsed 0 s,  estimated remaining 0 s
+  20%   elapsed 0 s,  estimated remaining 0 s
+  30%   elapsed 0 s,  estimated remaining 0 s
+  40%   elapsed 0 s,  estimated remaining 0 s
+  50%   elapsed 0 s
+Factorization time = 0 s,  perturbed pivots = 0
+GMRES iterations = 1,  ||Ax-b||/||b|| = 2.29981e-14,  solution time = 0 s
+Measured peak memory = 0.00771713 GB ( predicted 0.00755563 GB )
+
+--------> CONVERGENCE ACHIEVED <-------- 
+
+||b||             = 19964.7
+||Ax-b||          = 4.5915e-10
+||Ax-b||/||b||    = 2.29981e-14
+
+Max. iterations: 1000000
+Tolerance      : 1e-06
+Problem size   : 720
+
+Iterations     : 1
+Time spent     : 0 seconds
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+
+ERMES analysis finished.
+

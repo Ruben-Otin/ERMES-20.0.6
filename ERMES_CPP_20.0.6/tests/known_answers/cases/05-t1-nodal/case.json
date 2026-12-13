@@ -1,0 +1,76 @@
+{
+ "name": "05-t1-nodal",
+ "claim": "The empty WR-90 guide on the box mesher with nodal RME_2nd elements gives arg S21 = -1.1150569 rad, at order 1.5 or more, with a fine-mesh error under 5.2e-4 rad.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "T1",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "T1",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1080,
+  "N2": 6600,
+  "D": 3,
+  "r": 1.8283,
+  "h_mm": [
+   4,
+   2
+  ],
+  "formulation": "RME_2nd",
+  "tets": {
+   "h1": 1080,
+   "h2": 6600
+  }
+ },
+ "quantities": [
+  {
+   "name": "argS21",
+   "judged": true,
+   "norm": "abs",
+   "unit": "rad",
+   "reference": -1.115056874653533,
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "cap",
+    "e_cap": 0.00052
+   }
+  },
+  {
+   "name": "absS11",
+   "judged": false
+  },
+  {
+   "name": "S_all",
+   "judged": false
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 3.34,
+  "peak_mem_gb": 0.413,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/T1.info": "e91458fc0d737706cd35585d84da7c5d51de1e64bb747e5cfee576d298a22452",
+  "h1/SParameter-S_1_1.dat": "3eb7ee44a20d5f2cc703414f7ea7564eb8517c62245d2def40232dddb2b94916",
+  "h1/SParameter-S_2_1.dat": "3895c61db6ef63548e1003313c678f3ff1a933b6ad2a4c973cdc16522df57f87",
+  "h2/T1.info": "44e88df2a224a5a3a3ac722fbdd30c5feb03ef6abcc08fc5b3e88b892c8b7618",
+  "h2/SParameter-S_1_1.dat": "1fa215b5d21eece595f1b07b65f3d76c2711e2dc9e01c7eb38d7cc2f02856c9b",
+  "h2/SParameter-S_2_1.dat": "b8af785cbc554739b81d6e9659e5f45f8784a6bb96175ad442267d70edda5c34"
+ },
+ "generated_inputs": {}
+}

@@ -1,0 +1,62 @@
+{
+ "name": "13-full-precision",
+ "claim": "ERMES writes E in the GiD ASCII results with every digit of the double: on P1 h1 it matches an independent solver of the same discrete problem (complex128, ERMES's constants) to 1e-11.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "P1",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "P1",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1944,
+  "N2": 15552,
+  "D": 3,
+  "r": 2.0,
+  "tets": {
+   "h1": 1944,
+   "h2": 15552
+  }
+ },
+ "quantities": [
+  {
+   "name": "E_full_precision",
+   "judged": true,
+   "norm": "rel_L2",
+   "unit": "1",
+   "reference": "exact plane wave (e1, e2, as case 01a); pair: the independent solver of case 01a on ERMES's constants, complex128 (reference/pair128_h1.npz)",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-11
+   }
+  }
+ ],
+ "expect": {
+  "fail": "the 20.0.6 release prints 6 significant digits (pair 5.5e-7); passes with the full-precision change (PR #8)",
+  "by": "B"
+ },
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 26.27,
+  "peak_mem_gb": 1.946,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-13"
+ },
+ "release_outputs_sha256": {
+  "h1/P1.info": "f9fd44dbe02f4f6740bc162aaaea57894cf995d337f5a6b3262f4c2c1c686500",
+  "h2/P1.info": "7aa306ab8367c450c4d922b3f4cc2db268d39f8b13b0445634aadf07831c2a7a"
+ },
+ "generated_inputs": {}
+}

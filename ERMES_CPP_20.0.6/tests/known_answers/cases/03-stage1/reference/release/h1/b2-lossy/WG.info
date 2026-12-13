@@ -1,0 +1,91 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: EDGE 2nd
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 1e+10 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Done.
+
+Building linear system...
+Building finished in 0 seconds.
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU
+
+Direct solver: n = 15548, nnz(A) = 560272, complex symmetric ( LDL^T ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 0 s,  supernodes = 1080,  largest front = 434
+Predicted memory: factors 0.0297739 GB + work 0.00561345 GB + GMRES 0.0141327 GB + in use 0.0607529 GB = peak 0.110273 GB   ( job memory limit 4 GB )
+Operations ~ 1.62178e+08,  estimated factorization time ~ 0.108119 s ( rough )
+
+Factorizing...
+  10%   elapsed 0 s,  estimated remaining 0 s
+  20%   elapsed 0 s,  estimated remaining 0 s
+  30%   elapsed 0 s,  estimated remaining 0 s
+  40%   elapsed 0 s,  estimated remaining 0 s
+  50%   elapsed 0 s,  estimated remaining 0 s
+  60%   elapsed 0 s,  estimated remaining 0 s
+  70%   elapsed 0 s,  estimated remaining 0 s
+  80%   elapsed 0 s,  estimated remaining 0 s
+  90%   elapsed 0 s,  estimated remaining 0 s
+  100%   elapsed 0 s
+Factorization time = 0 s,  perturbed pivots = 0
+GMRES iterations = 1,  ||Ax-b||/||b|| = 1.04965e-13,  solution time = 0 s
+Measured peak memory = 0.100639 GB ( predicted 0.110273 GB )
+
+--------> CONVERGENCE ACHIEVED <-------- 
+
+||b||             = 1.14798e+07
+||Ax-b||          = 1.20497e-06
+||Ax-b||/||b||    = 1.04965e-13
+
+Max. iterations: 1000000
+Tolerance      : 1e-06
+Problem size   : 15548
+
+Iterations     : 1
+Time spent     : 0 seconds
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+------------------------------------------------------------
+Frequency: 1e+10
+
+|S11| = -6.967073e+01 dB [ 3.284457e-04, -2.677032e+00 rad ]
+|S21| = -2.968621e-01 dB [ 9.663999e-01, -2.992033e+00 rad ]
+------------------------------------------------------------
+
+Writing scattering parameters on files...
+Done.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+Printing double mod(E)...
+Printing vector iH...
+Printing vector rH...
+Printing double mod(H)...
+Printing vector iJ...
+Printing vector rJ...
+Printing double mod(J)...
+Printing vector iB...
+Printing vector rB...
+Printing double mod(B)...
+
+ERMES analysis finished.
+

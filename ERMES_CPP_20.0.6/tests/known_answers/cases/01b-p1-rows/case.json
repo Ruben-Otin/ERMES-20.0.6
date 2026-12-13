@@ -1,0 +1,65 @@
+{
+ "name": "01b-p1-rows",
+ "claim": "The periodic rows carry the conjugate phase (wave `z40`, Front-Back phase 231.4 deg, first-order elements); the pair accepts the tie TH0 or TH, whichever is closer.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "P1",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "P1",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 576,
+  "N2": 4608,
+  "D": 3,
+  "r": 2.0,
+  "tets": {
+   "h1": 576,
+   "h2": 4608
+  }
+ },
+ "quantities": [
+  {
+   "name": "E_relL2",
+   "judged": true,
+   "norm": "rel_L2",
+   "unit": "1",
+   "reference": "exact plane wave, computed in quantities.py",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 0.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 0.61,
+  "peak_mem_gb": 0.065,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/P1.info": "684822113314e4092254c02b4c8c3e16734d066718092d7551d3d208e4e3d629",
+  "h2/P1.info": "7f374266364648a482b6dcbb526a693af367a52a9903360649b51a0ae6f31e27"
+ },
+ "generated_inputs": {},
+ "measured_on_20.0.5": {
+  "exe_sha256": "90d42fceac5adf66afb94e988427538587caaa6882601bfe1dbb8c41e658400c",
+  "time_s": 0.57,
+  "peak_mem_gb": 0.05,
+  "date": "2026-12-11 10:06"
+ }
+}

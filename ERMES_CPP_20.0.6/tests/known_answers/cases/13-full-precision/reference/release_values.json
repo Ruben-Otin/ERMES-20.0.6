@@ -1,0 +1,13 @@
+{
+ "exe": "ERMES_20.0.6.exe",
+ "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+ "date": "2026-12-13",
+ "values": {
+  "E_full_precision": {
+   "pair128": 5.473164242179094e-07,
+   "digits_median": 6.0,
+   "digits_min": 4,
+   "n_reals": 46656
+  }
+ }
+}

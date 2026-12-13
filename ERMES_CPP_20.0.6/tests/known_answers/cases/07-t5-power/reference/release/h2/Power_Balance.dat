@@ -1,0 +1,9 @@
+# Graf: "Power-Balance"
+#
+# P_in : net power in ( incident minus reflected ) 
+# P_out: net power out through the other boundaries
+# P_abs: power absorbed in the volumes             
+#
+# Freq(Hz)     P_in(W)     P_out(W)     P_abs(W)   
+#
+3.000000000e+10    +4.679955414e-07    +4.679955414e-07    -3.273912922e-23

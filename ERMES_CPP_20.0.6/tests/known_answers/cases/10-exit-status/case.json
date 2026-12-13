@@ -1,0 +1,95 @@
+{
+ "name": "10-exit-status",
+ "claim": "Each failure of a run ends with the documented exit status: 0 for a good run, 2 for a solver that did not converge, 1 for an input error.",
+ "runs": [
+  {
+   "id": "ok-direct",
+   "dir": "ok-direct",
+   "problem": "T1",
+   "expect_status": 0
+  },
+  {
+   "id": "noconv",
+   "dir": "noconv",
+   "problem": "T1",
+   "expect_status": 2
+  },
+  {
+   "id": "lu-retry",
+   "dir": "lu-retry",
+   "problem": "T1",
+   "expect_status": 2
+  },
+  {
+   "id": "bad-parse",
+   "dir": "bad-parse",
+   "problem": "T1",
+   "expect_status": 1
+  },
+  {
+   "id": "missing-file",
+   "dir": "missing-file",
+   "problem": "T1",
+   "expect_status": 1
+  },
+  {
+   "id": "plasma-empty",
+   "dir": "plasma-empty",
+   "problem": "T1",
+   "expect_status": 1
+  },
+  {
+   "id": "plasma-missing",
+   "dir": "plasma-missing",
+   "problem": "T1",
+   "expect_status": 1
+  }
+ ],
+ "mesh": {
+  "D": 3,
+  "tets": {}
+ },
+ "run_definitions": {
+  "ok-direct": "T1, EDG_2nd, h = 2 mm, direct solver",
+  "noconv": "T1, RME_1st, h = 3 mm, Quasi_Minimal_Residual with max_it = 1",
+  "lu-retry": "T1, EDG_2nd, h = 2 mm, tolerance 1e-20",
+  "bad-parse": "ok-direct with the line 'This is not ERMES syntax ( ;' as line 2 of T1.dat",
+  "missing-file": "ok-direct with T1-4.dat removed",
+  "plasma-empty": "T1, EDG_2nd, h = 3 mm, ProblemType = Load_Cold_Plasma_Parameters added, T1-12.dat empty",
+  "plasma-missing": "the same with T1-12.dat removed"
+ },
+ "quantities": [
+  {
+   "name": "last_info_line",
+   "judged": false
+  },
+  {
+   "name": "S_ok_direct",
+   "judged": false
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 40.28,
+  "peak_mem_gb": 0.487,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "ok-direct/T1.info": "8017058f6a1bee41094a28fa856ed7cfa61f9f390011604bcba4e18410a541ee",
+  "ok-direct/SParameter-S_1_1.dat": "cd50a6731d0db3c508caf39e702b9b9bd69cd4373ceaee404f91beb6f30a4fe6",
+  "ok-direct/SParameter-S_2_1.dat": "229821ef3b5fee036e7539d0d4b3352f0400e16f00b65ef0bd733784b867b135",
+  "noconv/T1.info": "2d3cdfe81aaca7022d4ade336ee810b992e26263b0b2a0dd9fbc7e3888eb5931",
+  "noconv/SParameter-S_1_1.dat": "508d1f9cc05e6560da54fd284eeb4a69095eb435a7914f24fe92cf035d6174e9",
+  "noconv/SParameter-S_2_1.dat": "500e6a7c32ebe07ec921a05bdf0788c63ea90681116557773cd4ab7db806bb00",
+  "lu-retry/T1.info": "784449bcd522dc6ba5d5476bcb03f067ecb34055b0857cf58254985e9d559837",
+  "lu-retry/SParameter-S_1_1.dat": "cd50a6731d0db3c508caf39e702b9b9bd69cd4373ceaee404f91beb6f30a4fe6",
+  "lu-retry/SParameter-S_2_1.dat": "229821ef3b5fee036e7539d0d4b3352f0400e16f00b65ef0bd733784b867b135",
+  "bad-parse/T1.info": "746dbd8dc6f70dd7a48a85c15f0b52f043b7421b1676be25cfc43a994fd327af",
+  "missing-file/T1.info": "b4c9e457f0426e268b19ec73b46bd99cb6caa7f4c325e1e6236abe74b30c58de",
+  "plasma-empty/T1.info": "cd8e188b97cd5581187691cf98cdbb845c2332833bb32a3b8eae6b19f6b95dd1",
+  "plasma-missing/T1.info": "82fc7797d5491d5946d0abf9834fd11dbb7b961b89e48fe02d5f549c2b232c00"
+ },
+ "generated_inputs": {}
+}
