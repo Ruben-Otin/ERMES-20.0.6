@@ -1,0 +1,6 @@
+LinearSolver Diagonal = Direct_solver(1000000,250,0.000001000000000000);
+ElectromagneticStrategy.Solve(Electromagnetic_Group);
+ProblemType = Calculate_E;
+ProblemType = Print_High_Order_Mesh;
+Print(IMAG_E);
+Print(REAL_E);

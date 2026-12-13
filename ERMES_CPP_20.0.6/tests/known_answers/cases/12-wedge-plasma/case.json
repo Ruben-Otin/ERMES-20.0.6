@@ -1,0 +1,204 @@
+{
+ "name": "12-wedge-plasma",
+ "claim": "The same in a magnetised cold plasma (cases cyl, cut, rz): ERMES with imported matrices converges to the exact field at the element's order.",
+ "runs": [
+  {
+   "id": "h1_cyl",
+   "dir": "h1/cyl",
+   "problem": "W",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h1_cut",
+   "dir": "h1/cut",
+   "problem": "W",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h1_rz",
+   "dir": "h1/rz",
+   "problem": "W",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2_cyl",
+   "dir": "h2/cyl",
+   "problem": "W",
+   "mesh": "h2",
+   "expect_status": 0
+  },
+  {
+   "id": "h2_cut",
+   "dir": "h2/cut",
+   "problem": "W",
+   "mesh": "h2",
+   "expect_status": 0
+  },
+  {
+   "id": "h2_rz",
+   "dir": "h2/rz",
+   "problem": "W",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1152,
+  "N2": 4608,
+  "D": 2,
+  "r": 2.0,
+  "tets": {
+   "h1": 1152,
+   "h2": 4608
+  }
+ },
+ "quantities": [
+  {
+   "name": "E_relL2_cyl",
+   "judged": true,
+   "norm": "rel_L2",
+   "unit": "1",
+   "reference": "exact field: reference/exact_cyl_h1.npz, exact_cyl_h2.npz",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  },
+  {
+   "name": "E_relL2_cut",
+   "judged": true,
+   "norm": "rel_L2",
+   "unit": "1",
+   "reference": "exact field: reference/exact_cut_h1.npz, exact_cut_h2.npz",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  },
+  {
+   "name": "E_relL2_rz",
+   "judged": true,
+   "norm": "rel_L2",
+   "unit": "1",
+   "reference": "exact field: reference/exact_rz_h1.npz, exact_rz_h2.npz",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 6.22,
+  "peak_mem_gb": 0.257,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/cyl/W.info": "7cb2d2cfea72891411abce0789ee557eb2f98d241d3724d1c0615ea4512a996f",
+  "h1/cut/W.info": "ef64fc705778899b221c3fb57c1e4428c2afd24bbfe692b163a1cd0897d73ad2",
+  "h1/rz/W.info": "8aa70fa7724b329811398b370cbd467ef8668cea12e5e45e3d92e9c9fda45f71",
+  "h2/cyl/W.info": "f62ad889c41f9d2d625b8d8f6b7d739b1b404fc545c866fb6b0ccd63d3951015",
+  "h2/cut/W.info": "c18d82e4152f52f957e6a1e1179a8818dcb32ba7fa4aa5467f23e1516e5de38b",
+  "h2/rz/W.info": "1fa2cd6df031191588c58d8de319642686c6b2892fbabae3ad6f311396d27a7a"
+ },
+ "generated_inputs": {
+  "h1/cyl/Matrix_K_IVEM.bin": {
+   "length": 4147200,
+   "fro": 35534.16827634051,
+   "sum": [
+    71327.52148433296,
+    7.034373084024992e-12
+   ],
+   "sha256": "c8a64516c7f1f1d6da199c17ee8fe0abec2f06785c49c3b209cb14c978db968e",
+   "bytes": 66355200,
+   "wsum": [
+    43386.01173157258,
+    6.138834412912058
+   ]
+  },
+  "h1/cut/Matrix_K_IVEM.bin": {
+   "length": 4147200,
+   "fro": 35534.16827634051,
+   "sum": [
+    71327.52148433296,
+    7.034373084024992e-12
+   ],
+   "sha256": "c8a64516c7f1f1d6da199c17ee8fe0abec2f06785c49c3b209cb14c978db968e",
+   "bytes": 66355200,
+   "wsum": [
+    43386.01173157258,
+    6.138834412912058
+   ]
+  },
+  "h1/rz/Matrix_K_IVEM.bin": {
+   "length": 4147200,
+   "fro": 35534.16827634051,
+   "sum": [
+    71327.52148433296,
+    7.034373084024992e-12
+   ],
+   "sha256": "c8a64516c7f1f1d6da199c17ee8fe0abec2f06785c49c3b209cb14c978db968e",
+   "bytes": 66355200,
+   "wsum": [
+    43386.01173157258,
+    6.138834412912058
+   ]
+  },
+  "h2/cyl/Matrix_K_IVEM.bin": {
+   "length": 16588800,
+   "fro": 17758.166039773078,
+   "sum": [
+    35651.443893346666,
+    1.0800249583553523e-12
+   ],
+   "sha256": "5da87182d5c69a7d95d74a8d712874b4c7eae91c94f1c74447d801348eab2cfb",
+   "bytes": 265420800,
+   "wsum": [
+    21671.848369766572,
+    1.5374112306067897
+   ]
+  },
+  "h2/cut/Matrix_K_IVEM.bin": {
+   "length": 16588800,
+   "fro": 17758.166039773078,
+   "sum": [
+    35651.443893346666,
+    1.0800249583553523e-12
+   ],
+   "sha256": "5da87182d5c69a7d95d74a8d712874b4c7eae91c94f1c74447d801348eab2cfb",
+   "bytes": 265420800,
+   "wsum": [
+    21671.848369766572,
+    1.5374112306067897
+   ]
+  },
+  "h2/rz/Matrix_K_IVEM.bin": {
+   "length": 16588800,
+   "fro": 17758.166039773078,
+   "sum": [
+    35651.443893346666,
+    1.0800249583553523e-12
+   ],
+   "sha256": "5da87182d5c69a7d95d74a8d712874b4c7eae91c94f1c74447d801348eab2cfb",
+   "bytes": 265420800,
+   "wsum": [
+    21671.848369766572,
+    1.5374112306067897
+   ]
+  }
+ }
+}

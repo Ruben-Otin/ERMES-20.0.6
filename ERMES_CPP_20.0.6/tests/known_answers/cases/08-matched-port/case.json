@@ -1,0 +1,104 @@
+{
+ "name": "08-matched-port",
+ "claim": "A TM beam meeting the matched beam port (GB_port_match = Matched, COMPLEX_NEUMANN_FLOW[5] = 4) at 20 degrees is absorbed: |r(0)| -> 0.",
+ "runs": [
+  {
+   "id": "h1A",
+   "dir": "h1/A",
+   "problem": "S",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h1B",
+   "dir": "h1/B",
+   "problem": "S",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2A",
+   "dir": "h2/A",
+   "problem": "S",
+   "mesh": "h2",
+   "expect_status": 0
+  },
+  {
+   "id": "h2B",
+   "dir": "h2/B",
+   "problem": "S",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 82944,
+  "N2": 186624,
+  "D": 2,
+  "r": 1.5,
+  "tets": {
+   "h1": 82944,
+   "h2": 186624
+  }
+ },
+ "quantities": [
+  {
+   "name": "abs_r0",
+   "judged": true,
+   "norm": "abs",
+   "unit": "1",
+   "reference": 0.0,
+   "eps_floor": 0.0001,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "cap",
+    "e_cap": 0.0021
+   }
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 78.05,
+  "peak_mem_gb": 1.966,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/A/S.info": "75b17cf1db7db76dfc3c9227833926e930eabdd5019fd08d731b4b51627e7c74",
+  "h1/B/S.info": "5cbc18d2e5960409344493ab1455c7c2d8ff430b971eae0a22d5fb54ea3621c3",
+  "h2/A/S.info": "eec9ed40860d62c51c729fe87b4a7ae84f8149d6b0b0eab7e34830983a4e648b",
+  "h2/B/S.info": "d8626ef357c41942ff0efca456969857370c57e7619f59adfe0668e0b024922b"
+ },
+ "generated_inputs": {
+  "h2/A/S-4.dat": {
+   "length": 466560,
+   "fro": 31517342.16955535,
+   "sum": [
+    11798275968.0,
+    11798275968.0
+   ],
+   "sha256": "1dea2e3e7c20c6a8ea8cc3faaee9c05a97a697b37c7c239e90a1e470045abab4",
+   "bytes": 5656171,
+   "wsum": [
+    6223471515.266666,
+    6223458835.0
+   ]
+  },
+  "h2/B/S-4.dat": {
+   "length": 466560,
+   "fro": 31517342.16955535,
+   "sum": [
+    11798275968.0,
+    11798275968.0
+   ],
+   "sha256": "1dea2e3e7c20c6a8ea8cc3faaee9c05a97a697b37c7c239e90a1e470045abab4",
+   "bytes": 5656171,
+   "wsum": [
+    6223471515.266666,
+    6223458835.0
+   ]
+  }
+ }
+}

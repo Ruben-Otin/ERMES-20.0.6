@@ -1,0 +1,88 @@
+{
+ "name": "11-wedge-vacuum",
+ "claim": "One toroidal mode n = 65 of a 2.5D vacuum field, the n terms imported as element matrices (Full_matrix, cyclic faces at phase 0), converges to the exact wave at the element's order.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "W",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "W",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1152,
+  "N2": 4608,
+  "D": 2,
+  "r": 2.0,
+  "tets": {
+   "h1": 1152,
+   "h2": 4608
+  }
+ },
+ "quantities": [
+  {
+   "name": "E_relL2",
+   "judged": true,
+   "norm": "rel_L2",
+   "unit": "1",
+   "reference": "exact vacuum wave: reference/exact_h1.npz, exact_h2.npz",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 2.2,
+  "peak_mem_gb": 0.254,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/W.info": "89452883efff9fcddfb2a5c5b7004a1caa55f74a437d99f77553d0f02b569ab3",
+  "h2/W.info": "3cd340a2bd49e1823edd53d3f4d40adc76af21a650b0d3fbd22636ee996cc099"
+ },
+ "generated_inputs": {
+  "h1/Matrix_K_IVEM.bin": {
+   "length": 4147200,
+   "fro": 35534.16827634051,
+   "sum": [
+    71327.52148433296,
+    7.034373084024992e-12
+   ],
+   "sha256": "c8a64516c7f1f1d6da199c17ee8fe0abec2f06785c49c3b209cb14c978db968e",
+   "bytes": 66355200,
+   "wsum": [
+    43386.01173157258,
+    6.138834412912058
+   ]
+  },
+  "h2/Matrix_K_IVEM.bin": {
+   "length": 16588800,
+   "fro": 17758.166039773078,
+   "sum": [
+    35651.443893346666,
+    1.0800249583553523e-12
+   ],
+   "sha256": "5da87182d5c69a7d95d74a8d712874b4c7eae91c94f1c74447d801348eab2cfb",
+   "bytes": 265420800,
+   "wsum": [
+    21671.848369766572,
+    1.5374112306067897
+   ]
+  }
+ }
+}

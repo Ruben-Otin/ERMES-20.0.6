@@ -1,0 +1,66 @@
+{
+ "name": "07-t5-power",
+ "claim": "The Gaussian-beam source of a vacuum box injects the beam's power pi w0^2 E0^2 / (4 eta0), on the box mesher, EDG_2nd, with GB_port_match = Standard (3) set explicitly.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "T5",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "T5",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 9450,
+  "N2": 17496,
+  "D": 3,
+  "r": 1.2279,
+  "tets": {
+   "h1": 9450,
+   "h2": 17496
+  }
+ },
+ "quantities": [
+  {
+   "name": "P_in_relerr",
+   "judged": true,
+   "norm": "relative",
+   "unit": "1",
+   "reference": "pi w0^2 E0^2/(4 eta0) = 4.684257e-7 W (w0 = 1.5 lambda, E0 = 1 V/m, 30 GHz), computed in quantities.py",
+   "eps_floor": 2e-06,
+   "eps_ref": 0.0001,
+   "p_min": -1000000000.0,
+   "check_b": {
+    "kind": "cap",
+    "e_cap": 0.0019
+   },
+   "p_min_note": "the order is reported, not judged (pre-asymptotic: 0.63 between lambda/2 and lambda/2.5, 6.0 after); p_min is set to -1e9 so that check A cannot fail; the cap is the check"
+  },
+  {
+   "name": "abs_s",
+   "judged": false
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 24.71,
+  "peak_mem_gb": 1.531,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/T5.info": "237aa809a251894ad95a43db2c78b1f3f0414af9437119e8027a481c4d984e8a",
+  "h1/Power_Balance.dat": "574eafa52a175bff80902aa3325b7bdb3bf20a9090eb050479c6189f5c48bfc1",
+  "h2/T5.info": "3b50c62bd8a668cac637252d338bd63ff2a6efe828b1088834711b7fc35a5888",
+  "h2/Power_Balance.dat": "8e2cd218f5c0b82d278f7661b593f05cbeee0f322a571a59a2baa2b0279cc7ea"
+ },
+ "generated_inputs": {}
+}

@@ -1,0 +1,77 @@
+{
+ "name": "04-b1",
+ "claim": "TE10 ports and an empty WR-90 guide (L = 40 mm, 9 GHz, Gmsh mesh) give arg S21 = -1.1150569 rad, at order 1.5 or more, and agree with an independent finite-element solver.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1/pec",
+   "problem": "WG",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2/pec",
+   "problem": "WG",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1178,
+  "N2": 5985,
+  "D": 3,
+  "r": 1.7191,
+  "h_mm": [
+   4,
+   2
+  ],
+  "formulation": "EDG_2nd",
+  "tets": {
+   "h1": 1178,
+   "h2": 5985
+  }
+ },
+ "quantities": [
+  {
+   "name": "argS21",
+   "judged": true,
+   "norm": "abs",
+   "unit": "rad",
+   "reference": -1.115056874653533,
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  },
+  {
+   "name": "absS11",
+   "judged": false
+  },
+  {
+   "name": "S_all",
+   "judged": false
+  }
+ ],
+ "expect": "pass",
+ "pair_reference": "reference/B1_h{4,2}_p2_PEC.json, ports.robin.S11_area and S21_area (an independent finite-element solver written for these cases on PyMFEM (not included))",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 3.52,
+  "peak_mem_gb": 0.296,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/pec/WG.info": "13ad094bae06eda882660360f5ff53191e41b507d23a8ee4b4598c5927693fef",
+  "h1/pec/SParameter-S_1_1.dat": "39fdf8f5ca692f53d2321b1dbb5a9d8cb4db803f3111449a84546e2fa76e6bca",
+  "h1/pec/SParameter-S_2_1.dat": "af1b98e1087d7238985482ec0f6cb93e948fc2a9477542deb68e44227859f08c",
+  "h2/pec/WG.info": "e1632bc0bd705016dbf508feb0a8d9ed390de8a15b9f9ebe24f6f6c1aa94a6d9",
+  "h2/pec/SParameter-S_1_1.dat": "86215680e28fc18a6606679c759d278494368f0f58436958e1f3037169304dc5",
+  "h2/pec/SParameter-S_2_1.dat": "f1b55e01ac5a6edd7f6db43b0cd2dffd15acdbdf40ac32271be52dcdf4b45d50"
+ },
+ "generated_inputs": {}
+}

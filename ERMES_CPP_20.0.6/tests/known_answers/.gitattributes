@@ -1,0 +1,2 @@
+# Frozen inputs and stored outputs: keep every byte (no line-end conversion).
+* -text

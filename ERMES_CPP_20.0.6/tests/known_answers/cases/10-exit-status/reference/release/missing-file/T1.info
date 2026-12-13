@@ -1,0 +1,17 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: EDGE 2nd
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 9e+09 Hz
+
+Reading nodes and conditions...
+
+!!!!!!!!!!!!!! Error: error opening data file: T1-4.dat !!!!!!!!!!!!!!!
+
+Please, check the input files...
+
+ERMES analysis stopped with an error.

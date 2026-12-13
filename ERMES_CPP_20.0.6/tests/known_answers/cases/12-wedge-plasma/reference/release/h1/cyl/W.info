@@ -1,0 +1,74 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Cold plasma
+Geometry type: 3D
+Element  type: EDGE 2nd
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 3e+10 Hz
+
+Reading nodes and conditions...
+Warning: cold plasma species are not quasi-neutral, sum( Z_i n_i ) / n_e = 0
+Done.
+
+Setting DOFs and sparse matrix...
+Left-Right PBC set in 0 seconds.
+Done.
+
+Building linear system...
+Importing volume element matrices...
+Importing volume element matrices finished.
+Building finished in 1 seconds.
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU (Full matrix)
+
+Direct solver: n = 7578, nnz(A) = 298708, general ( LU ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 0 s,  supernodes = 555,  largest front = 232
+Predicted memory: factors 0.0171432 GB + work 0.00160408 GB + GMRES 0.00688818 GB + in use 0.0407791 GB = peak 0.0664146 GB   ( job memory limit 4 GB )
+Operations ~ 6.67435e+07,  estimated factorization time ~ 0.0444956 s ( rough )
+
+Factorizing...
+  10%   elapsed 0 s,  estimated remaining 0 s
+  20%   elapsed 0 s,  estimated remaining 0 s
+  30%   elapsed 0 s,  estimated remaining 0 s
+  40%   elapsed 0 s,  estimated remaining 0 s
+  50%   elapsed 0 s,  estimated remaining 0 s
+  60%   elapsed 0 s,  estimated remaining 0 s
+  70%   elapsed 0 s,  estimated remaining 0 s
+  80%   elapsed 0 s,  estimated remaining 0 s
+  90%   elapsed 0 s
+Factorization time = 0 s,  perturbed pivots = 0
+GMRES iterations = 1,  ||Ax-b||/||b|| = 5.0679e-14,  solution time = 0 s
+Measured peak memory = 0.0617142 GB ( predicted 0.0664146 GB )
+
+--------> CONVERGENCE ACHIEVED <-------- 
+
+||b||             = 4550.04
+||Ax-b||          = 2.30591e-10
+||Ax-b||/||b||    = 5.0679e-14
+
+Max. iterations: 1000000
+Tolerance      : 1e-06
+Problem size   : 7578
+
+Iterations     : 1
+Time spent     : 0 seconds
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+
+ERMES analysis finished.
+

@@ -1,0 +1,93 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: EDGE 2nd
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 3e+10 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Done.
+
+Building linear system...
+Building finished in 1 seconds.
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU
+
+Direct solver: n = 64274, nnz(A) = 2665108, complex symmetric ( LDL^T ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 1 s,  supernodes = 3878,  largest front = 1820
+Predicted memory: factors 0.335226 GB + work 0.0987172 GB + GMRES 0.0584232 GB + in use 0.241463 GB = peak 0.733829 GB   ( job memory limit 4 GB )
+Operations ~ 9.21376e+09,  estimated factorization time ~ 6.14251 s ( rough )
+
+Factorizing...
+  10%   elapsed 0 s,  estimated remaining 0 s
+  20%   elapsed 0 s,  estimated remaining 0 s
+  30%   elapsed 1 s,  estimated remaining 1.96407 s
+  40%   elapsed 1 s,  estimated remaining 1.49096 s
+  50%   elapsed 1 s,  estimated remaining 0.908185 s
+  60%   elapsed 2 s,  estimated remaining 1.13421 s
+  70%   elapsed 2 s,  estimated remaining 0.676462 s
+  80%   elapsed 3 s
+Factorization time = 3 s,  perturbed pivots = 0
+GMRES iterations = 1,  ||Ax-b||/||b|| = 6.68986e-14,  solution time = 0 s
+Measured peak memory = 0.711456 GB ( predicted 0.733829 GB )
+
+--------> CONVERGENCE ACHIEVED <-------- 
+
+||b||             = 43965.1
+||Ax-b||          = 2.9412e-09
+||Ax-b||/||b||    = 6.68986e-14
+
+Max. iterations: 1000000
+Tolerance      : 1e-06
+Problem size   : 64274
+
+Iterations     : 1
+Time spent     : 4 seconds
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+Computing power balance...
+
+------------------------------------------------------------
+Power balance ( W )
+
+Frequency: 3e+10 Hz
+
+P_in  = +4.669876e-07
+P_out = +4.669876e-07
+P_abs = +1.326850e-22
+        
+P_in - P_out - P_abs = +3.437710e-22
+------------------------------------------------------------
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+Printing double mod(E)...
+Printing vector iH...
+Printing vector rH...
+Printing double mod(H)...
+Printing vector iJ...
+Printing vector rJ...
+Printing double mod(J)...
+Printing vector iB...
+Printing vector rB...
+Printing double mod(B)...
+
+ERMES analysis finished.
+

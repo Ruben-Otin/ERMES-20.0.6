@@ -1,0 +1,82 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Cold plasma
+Geometry type: 3D
+Element  type: EDGE 1st
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 3e+10 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Done.
+
+Building linear system...
+Building finished in 4 seconds.
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU (Full matrix)
+
+Direct solver: n = 311328, nnz(A) = 4027388, general ( LU ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 1 s,  supernodes = 33219,  largest front = 882
+Predicted memory: factors 0.728689 GB + work 0.0231839 GB + GMRES 0.282988 GB + in use 0.988102 GB = peak 2.02296 GB   ( job memory limit 4 GB )
+Operations ~ 6.02339e+09,  estimated factorization time ~ 4.01559 s ( rough )
+
+Factorizing...
+  10%   elapsed 1 s,  estimated remaining 7.89199 s
+  20%   elapsed 1 s,  estimated remaining 3.99029 s
+  30%   elapsed 1 s,  estimated remaining 2.33205 s
+  40%   elapsed 2 s,  estimated remaining 2.99997 s
+  50%   elapsed 2 s,  estimated remaining 1.97069 s
+  60%   elapsed 2 s,  estimated remaining 1.33261 s
+  70%   elapsed 2 s,  estimated remaining 0.853921 s
+  80%   elapsed 3 s,  estimated remaining 0.749999 s
+  90%   elapsed 3 s
+Factorization time = 3 s,  perturbed pivots = 0
+GMRES iterations = 1,  ||Ax-b||/||b|| = 6.817e-13,  solution time = 0 s
+Measured peak memory = 1.9859 GB ( predicted 2.02296 GB )
+
+--------> CONVERGENCE ACHIEVED <-------- 
+
+||b||             = 7111.2
+||Ax-b||          = 4.8477e-09
+||Ax-b||/||b||    = 6.817e-13
+
+Max. iterations: 1000000
+Tolerance      : 1e-06
+Problem size   : 311328
+
+Iterations     : 1
+Time spent     : 5 seconds
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+Printing double mod(E)...
+Printing vector iH...
+Printing vector rH...
+Printing double mod(H)...
+Printing vector iJ...
+Printing vector rJ...
+Printing double mod(J)...
+Printing vector iB...
+Printing vector rB...
+Printing double mod(B)...
+Printing double Electron_density...
+Printing vector Bext...
+
+ERMES analysis finished.
+

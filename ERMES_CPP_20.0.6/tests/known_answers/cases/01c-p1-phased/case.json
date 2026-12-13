@@ -1,0 +1,69 @@
+{
+ "name": "01c-p1-phased",
+ "claim": "Phased periodic faces give the complete tie (wave `z40`, second-order elements).",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "P1",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "P1",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1200,
+  "N2": 9000,
+  "D": 3,
+  "r": 1.9574,
+  "tets": {
+   "h1": 1200,
+   "h2": 9000
+  }
+ },
+ "quantities": [
+  {
+   "name": "E_relL2",
+   "judged": true,
+   "norm": "rel_L2",
+   "unit": "1",
+   "reference": "exact plane wave, computed in quantities.py",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  }
+ ],
+ "expect": {
+  "fail": "phased periodic faces: the source on elements touching the periodic faces carries no phase",
+  "by": "B"
+ },
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 17.84,
+  "peak_mem_gb": 1.361,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/P1.info": "f4e3ab69e890bd4d890b7697005c149e2db5bcb0a854bd33f4373c8573c27131",
+  "h2/P1.info": "109b53fb083fccbaf76ae7de26312dcda124b62b508536a3865e268bc7fb63fe"
+ },
+ "generated_inputs": {},
+ "coarsened": "lambda/6, lambda/12 took 64 s on 20.0.6 (budget 60 s): one step coarser, N = 5 and 10 cells per wavelength (the suite's budget rule)",
+ "measured_on_20.0.5": {
+  "exe_sha256": "90d42fceac5adf66afb94e988427538587caaa6882601bfe1dbb8c41e658400c",
+  "time_s": 11.94,
+  "peak_mem_gb": 0.99,
+  "date": "2026-12-11 10:06"
+ }
+}

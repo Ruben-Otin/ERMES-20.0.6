@@ -1,0 +1,71 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: EDGE 2nd
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 3e+10 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Front-Back PBC set in 0 seconds.
+Left-Right PBC set in 0 seconds.
+Done.
+
+Building linear system...
+Building finished in 1 seconds.
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU
+
+Direct solver: n = 99936, nnz(A) = 4319424, complex symmetric ( LDL^T ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 1 s,  supernodes = 5626,  largest front = 3912
+Predicted memory: factors 1.0152 GB + work 0.456087 GB + GMRES 0.0908389 GB + in use 0.391747 GB = peak 1.95387 GB   ( job memory limit 5 GB )
+Operations ~ 6.35444e+10,  estimated factorization time ~ 42.3629 s ( rough )
+
+Factorizing...
+  10%   elapsed 2 s,  estimated remaining 17.9671 s
+  20%   elapsed 5 s,  estimated remaining 19.2217 s
+  30%   elapsed 10 s,  estimated remaining 11.8546 s
+  50%   elapsed 11 s,  estimated remaining 10.8353 s
+  60%   elapsed 14 s,  estimated remaining 7.9059 s
+  70%   elapsed 16 s,  estimated remaining 6.84909 s
+  80%   elapsed 18 s,  estimated remaining 4.49877 s
+  90%   elapsed 20 s
+Factorization time = 21 s,  perturbed pivots = 0
+GMRES iterations = 1,  ||Ax-b||/||b|| = 1.75838e-12,  solution time = 0 s
+Measured peak memory = 1.95025 GB ( predicted 1.95387 GB )
+
+--------> CONVERGENCE ACHIEVED <-------- 
+
+||b||             = 4811.05
+||Ax-b||          = 8.45967e-09
+||Ax-b||/||b||    = 1.75838e-12
+
+Max. iterations: 1000000
+Tolerance      : 1e-06
+Problem size   : 99936
+
+Iterations     : 1
+Time spent     : 22 seconds
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+
+ERMES analysis finished.
+

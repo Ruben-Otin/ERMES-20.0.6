@@ -1,0 +1,65 @@
+{
+ "name": "01a-p1-zero",
+ "claim": "Periodic faces with no phase (wave `normal`, phase 0 on both pairs) carry a plane wave at the element's order.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "P1",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "P1",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1944,
+  "N2": 15552,
+  "D": 3,
+  "r": 2.0,
+  "tets": {
+   "h1": 1944,
+   "h2": 15552
+  }
+ },
+ "quantities": [
+  {
+   "name": "E_relL2",
+   "judged": true,
+   "norm": "rel_L2",
+   "unit": "1",
+   "reference": "exact plane wave, computed in quantities.py",
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "pair",
+    "delta": 1e-05
+   }
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 25.68,
+  "peak_mem_gb": 1.95,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/P1.info": "e888b688537ef2ae0a799212b92c9f374ea7105ff3db9df9c87caab2016d8e8e",
+  "h2/P1.info": "801015887192341f212244f4f48faf8d1147acc3999de6bdd3fd5147db2492d1"
+ },
+ "generated_inputs": {},
+ "measured_on_20.0.5": {
+  "exe_sha256": "90d42fceac5adf66afb94e988427538587caaa6882601bfe1dbb8c41e658400c",
+  "time_s": 30.54,
+  "peak_mem_gb": 1.95,
+  "date": "2026-12-11 10:06"
+ }
+}

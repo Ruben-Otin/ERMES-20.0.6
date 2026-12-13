@@ -1,0 +1,89 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: EDGE 2nd
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 1e+10 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Done.
+
+Building linear system...
+Building finished in 2 seconds.
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU
+
+Direct solver: n = 83374, nnz(A) = 3157676, complex symmetric ( LDL^T ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 1 s,  supernodes = 5336,  largest front = 1440
+Predicted memory: factors 0.323065 GB + work 0.0617981 GB + GMRES 0.0757845 GB + in use 0.329018 GB = peak 0.789666 GB   ( job memory limit 4 GB )
+Operations ~ 6.24519e+09,  estimated factorization time ~ 4.16346 s ( rough )
+
+Factorizing...
+  10%   elapsed 0 s,  estimated remaining 0 s
+  20%   elapsed 1 s,  estimated remaining 3.93447 s
+  30%   elapsed 1 s,  estimated remaining 1.87585 s
+  40%   elapsed 1 s,  estimated remaining 1.49997 s
+  50%   elapsed 2 s,  estimated remaining 1.99981 s
+  60%   elapsed 2 s,  estimated remaining 1.3296 s
+  70%   elapsed 2 s,  estimated remaining 0.856836 s
+  80%   elapsed 3 s
+Factorization time = 3 s,  perturbed pivots = 0
+GMRES iterations = 1,  ||Ax-b||/||b|| = 3.66809e-13,  solution time = 0 s
+Measured peak memory = 0.729908 GB ( predicted 0.789666 GB )
+
+--------> CONVERGENCE ACHIEVED <-------- 
+
+||b||             = 5.64782e+06
+||Ax-b||          = 2.07167e-06
+||Ax-b||/||b||    = 3.66809e-13
+
+Max. iterations: 1000000
+Tolerance      : 1e-06
+Problem size   : 83374
+
+Iterations     : 1
+Time spent     : 4 seconds
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+------------------------------------------------------------
+Frequency: 1e+10
+
+|S11| = -1.093436e+02 dB [ 3.410533e-06, -2.155663e+00 rad ]
+|S21| = -1.467496e-05 dB [ 9.999983e-01, -3.025877e+00 rad ]
+------------------------------------------------------------
+
+Writing scattering parameters on files...
+Done.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+Printing double mod(E)...
+Printing vector iH...
+Printing vector rH...
+Printing double mod(H)...
+Printing vector iJ...
+Printing vector rJ...
+Printing double mod(J)...
+Printing vector iB...
+Printing vector rB...
+Printing double mod(B)...
+
+ERMES analysis finished.
+

@@ -1,0 +1,106 @@
+{
+ "name": "09-power-balance",
+ "claim": "P_in, P_out and P_abs of the power balance are the exact powers of the lossy WR-90 guide (sigma = 0.1 S/m, 0.5 W incident), at order 1.5 or more, with fine-mesh errors under the caps.",
+ "runs": [
+  {
+   "id": "h1",
+   "dir": "h1",
+   "problem": "T1",
+   "mesh": "h1",
+   "expect_status": 0
+  },
+  {
+   "id": "h2",
+   "dir": "h2",
+   "problem": "T1",
+   "mesh": "h2",
+   "expect_status": 0
+  }
+ ],
+ "mesh": {
+  "N1": 1080,
+  "N2": 6600,
+  "D": 3,
+  "r": 1.8283,
+  "h_mm": [
+   4,
+   2
+  ],
+  "formulation": "EDG_2nd",
+  "tets": {
+   "h1": 1080,
+   "h2": 6600
+  }
+ },
+ "quantities": [
+  {
+   "name": "P_in",
+   "judged": true,
+   "norm": "rel",
+   "unit": "W",
+   "reference": 0.4940829852083251,
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "cap",
+    "e_cap": 2e-05
+   }
+  },
+  {
+   "name": "P_out",
+   "judged": true,
+   "norm": "rel",
+   "unit": "W",
+   "reference": 0.05927206387483118,
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "cap",
+    "e_cap": 8.4e-05
+   }
+  },
+  {
+   "name": "P_abs",
+   "judged": true,
+   "norm": "rel",
+   "unit": "W",
+   "reference": 0.4348109213334939,
+   "eps_floor": 2e-06,
+   "eps_ref": 0,
+   "p_min": 1.5,
+   "check_b": {
+    "kind": "cap",
+    "e_cap": 2.4e-05
+   }
+  },
+  {
+   "name": "residual",
+   "judged": false
+  },
+  {
+   "name": "S_all",
+   "judged": false
+  }
+ ],
+ "expect": "pass",
+ "measured": {
+  "exe_sha256": "8e082d9fc79335143e9ce99affce42a4ad301ba973b1895399df915af3d2e062",
+  "time_s": 4.43,
+  "peak_mem_gb": 0.364,
+  "peak_mem_note": "peak working set of the ERMES process, measured by run_suite.py",
+  "date": "2026-12-11"
+ },
+ "release_outputs_sha256": {
+  "h1/T1.info": "107dd2d8d2296506d0856962fa27e9c0b29c8c4b2b407790286cd10d9265a14c",
+  "h1/Power_Balance.dat": "1089c06a5a4b5a2d46537fb7c4006d48c242f3d7adabf406a8cf2ffa93fd61cf",
+  "h1/SParameter-S_1_1.dat": "1f59971fb2d0193a4aaf1e7e2c0975ac75af8fb3a244a448590f44ede5f1547d",
+  "h1/SParameter-S_2_1.dat": "bef6f7cc0ad7ee7df9f1f6cc97cfcf817cefb19572ef2e000a93e4719b8a02ad",
+  "h2/T1.info": "ab130cc55859223167e918998b515d348d6e0d3536ed231115ef473f7d2a75b1",
+  "h2/Power_Balance.dat": "c74f7a6c32783e0354e7e3a619aa62ee2955a8c59504f18c62a13889b7a4b5f8",
+  "h2/SParameter-S_1_1.dat": "55bfd485ec366352802e799b1b6983a49957133d2b0728238394c5cb15e33f56",
+  "h2/SParameter-S_2_1.dat": "70c811bb9c3ce555a455ec3cc38cb46d05f1a97bfd3821d06d1a06e6f1d4d751"
+ },
+ "generated_inputs": {}
+}

@@ -1,0 +1,74 @@
+ERMES 20.0.6 analysis started...
+
+Problem  type: Full wave
+Geometry type: 3D
+Element  type: EDGE 2nd
+Impr J charge: Off
+AV potentials: Off
+Stabilization: Off
+Angular  freq: 3e+10 Hz
+
+Reading nodes and conditions...
+Done.
+
+Setting DOFs and sparse matrix...
+Front-Back PBC set in 0 seconds.
+Left-Right PBC set in 0 seconds.
+Done.
+
+Building linear system...
+Building finished in 0 seconds.
+
+Periodic boundary conditions with a complex phase factor: non-symmetric system ( full matrix storage ).
+
+Solving linear system...
+
+Direct solver   : Direct sparse LU (Full matrix)
+
+Direct solver: n = 7850, nnz(A) = 334900, general ( LU ), threads = 1
+Ordering and symbolic analysis...
+Ordering: METIS nested dissection,  dense kernels: ERMES kernel
+Analysis time = 0 s,  supernodes = 451,  largest front = 740
+Predicted memory: factors 0.0508068 GB + work 0.0163198 GB + GMRES 0.00713542 GB + in use 0.0414238 GB = peak 0.115686 GB   ( job memory limit 4 GB )
+Operations ~ 7.31882e+08,  estimated factorization time ~ 0.487921 s ( rough )
+
+Factorizing...
+  10%   elapsed 0 s,  estimated remaining 0 s
+  20%   elapsed 0 s,  estimated remaining 0 s
+  30%   elapsed 0 s,  estimated remaining 0 s
+  40%   elapsed 0 s,  estimated remaining 0 s
+  50%   elapsed 0 s,  estimated remaining 0 s
+  60%   elapsed 0 s,  estimated remaining 0 s
+  70%   elapsed 0 s,  estimated remaining 0 s
+  80%   elapsed 0 s,  estimated remaining 0 s
+  90%   elapsed 0 s
+Factorization time = 0 s,  perturbed pivots = 0
+GMRES iterations = 1,  ||Ax-b||/||b|| = 2.61408e-13,  solution time = 0 s
+Measured peak memory = 0.112961 GB ( predicted 0.115686 GB )
+
+--------> CONVERGENCE ACHIEVED <-------- 
+
+||b||             = 10616.5
+||Ax-b||          = 2.77524e-09
+||Ax-b||/||b||    = 2.61408e-13
+
+Max. iterations: 1000000
+Tolerance      : 1e-06
+Problem size   : 7850
+
+Iterations     : 1
+Time spent     : 0 seconds
+
+Writing results vector on file...
+Done.
+
+Solver finished.
+
+Printing result mesh...
+Result mesh printed.
+
+Printing vector iE...
+Printing vector rE...
+
+ERMES analysis finished.
+
