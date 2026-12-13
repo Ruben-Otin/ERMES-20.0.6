@@ -489,14 +489,16 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 
 ## 7. Warning when the S parameters are skipped (`sources/modeler.cpp`, `includes/modeler.h`)
 
-- The S parameters are calculated only when exactly one port is counted as excited ( see "Not covered" ). With two or more ERMES printed none and wrote no `Integrals/SParameter-S_*.dat`, without a message. If the folder `Integrals` still held these
-  files from an earlier run, they could be taken for the new ones.
+- The S parameters are calculated only when exactly one port is counted as excited ( see "Not covered" ). With two
+  or more, ERMES printed none and wrote no `Integrals/SParameter-S_*.dat`, without a message. If the folder `Integrals`
+  still held these files from an earlier run, they could be taken for the new ones.
 - New `Modeler::Report_Skipped_Sij()`: ERMES now prints a warning with the IDs of the excited ports and what to do instead ( one
   run per port, with the amplitude of the other ports set to 0 ). In a frequency sweep it is printed once, at the first frequency.
 - No result changes: fields, S parameters with one excited port and all the results files are as before.
 - Not covered: ERMES counts the excited ports by port ID, and only those with their S-parameter projection ( Projection RWTE10
-  or Projection CoaxialTEM ) assigned. An excited port without it is not seen: the S parameters of the others then contain its
-  wave, or, if no excited port has it, none are calculated and there is no warning. Excited ports with the same ID count as one.
+  or Projection CoaxialTEM ) assigned. An excited port without it is not counted. If exactly one excited port has
+  it, the S parameters are calculated and contain the waves of the excited ports without it; if none has it, no S parameters
+  are calculated and there is no warning. Excited ports with the same ID count as one.
 
 ---
 
