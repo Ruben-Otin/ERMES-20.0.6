@@ -487,6 +487,17 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 - `windows/ERMES.vcxproj(.filters)`: `ERMES/Utils/MatchedPort.h` added ( header only, used by the Gaussian beam
   elements; it was missing from the project tree ).
 
+## 7. Warning when the S parameters are skipped (`sources/modeler.cpp`, `includes/modeler.h`)
+
+- The S parameters are calculated only when exactly one port is excited. With two or more excited waveguide or coaxial ports
+  ERMES printed none and wrote no `Integrals/SParameter-S_*.dat`, without a message. If the folder `Integrals` still held these
+  files from an earlier run, they could be taken for the new ones.
+- New `Modeler::Report_Skipped_Sij()`: ERMES now prints a warning with the IDs of the excited ports and what to do instead ( one
+  run per port, with the amplitude of the other ports set to 0 ). In a frequency sweep it is printed once, at the first frequency.
+- No result changes: fields, S parameters with one excited port and all the results files are as before.
+- Not covered: a port counts as excited only if its S-parameter projection ( Projection RWTE10 or Projection CoaxialTEM ) is also
+  assigned. An excited port without it is not seen, and the S parameters of the others then contain its wave.
+
 ---
 
 # ERMES 20.0.5 — corrections and improvements with respect to ERMES 20.0.4

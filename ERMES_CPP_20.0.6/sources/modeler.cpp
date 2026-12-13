@@ -6209,6 +6209,8 @@ namespace Kratos
             
             Calculate_Sij_Parameters();
 
+            Report_Skipped_Sij();
+
 	        Print_Sij_OnScreen( mProjectionNormalized, mInputPorts, mProblemFrequency );
             Write_Sij_Headers ( mProjectionNormalized, mInputPorts                    );    
             Write_Sij_OnFiles ( mProjectionNormalized, mInputPorts, mProblemFrequency );
@@ -8601,6 +8603,8 @@ namespace Kratos
 		    Create_Directory( "Integrals/" );
             
             Calculate_Sij_Parameters();
+
+            Report_Skipped_Sij();
 
 		    Print_Sij_OnScreen( mProjectionNormalized, mInputPorts, mProblemFrequency );
             Write_Sij_Headers ( mProjectionNormalized, mInputPorts                    );    
@@ -12393,6 +12397,31 @@ namespace Kratos
             }
         }
 	}
+
+    //*************************************************************************************************************
+    //* - Warns that the Sij parameters are not calculated because more than one port is excited.
+    //*************************************************************************************************************
+    void Modeler::Report_Skipped_Sij()
+    {
+        if( mInputPorts.size() < 2 )
+        {
+            return;
+        }
+
+        std::cout << "WARNING: the S parameters are not calculated because " << mInputPorts.size() << " ports are excited ( port IDs:";
+
+        std::map<double, std::complex<double> >::iterator pit;
+
+        for( pit = mInputPorts.begin(); pit != mInputPorts.end(); pit++ )
+        {
+            std::cout << " " << pit->first;
+        }
+
+        std::cout << " )."                                                                         << std::endl;
+        std::cout << "They are defined with one excited port: run ERMES once per port, with the amplitude" << std::endl;
+        std::cout << "of the other ports set to 0. The fields of this run are not affected. Any file"      << std::endl;
+        std::cout << "Integrals/SParameter-S_*.dat in the problem folder is from an earlier run."          << std::endl << std::endl;
+    }
 
     //*****************************************************************************************************************
     //* - Calculates of nodal magnitudes.

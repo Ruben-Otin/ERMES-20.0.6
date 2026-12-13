@@ -283,6 +283,7 @@ namespace Kratos
         void TangencialCoordinates( Vector<double>& n, Vector<double>& t, Vector<double>& b );
 
         void Calculate_Sij_Parameters();
+        void Report_Skipped_Sij();
 
         void Calculate_JouleH_Element_FullWave    ( int* NodesId, unsigned int PropertiesId, ResultsOnGPsType& JOULE_HEATING_OnGP );
         void Calculate_Joule_Heating_OnGaussPoints( int* NodesId, unsigned int PropertiesId, ResultsOnGPsType& JOULE_HEATING_OnGP );
