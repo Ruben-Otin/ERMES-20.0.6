@@ -317,6 +317,8 @@ namespace Kratos
         void Build_Imported_RobinBCs();
         void Build_Imported_VolElmts();
 
+        void Check_Imported_VolElmts_vs_Storage();
+
         void Write_Build_B_Files();
 
         void Calculate_Imported_Currents();

@@ -1010,6 +1010,9 @@ namespace Kratos
 			Read_Volume_Elements_File( mPlasmaInterplte ); 
 		}
 
+		// Before the matrices are sized: it can switch a Hermitian storage to Full_matrix
+		mpModeler->Check_Imported_VolElmts_vs_Storage();
+
 		mpModeler->Set_System_Matrix_Size();
 
 		std::cout << "Done." << std::endl << std::endl;

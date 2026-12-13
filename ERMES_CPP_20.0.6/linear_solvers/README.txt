@@ -21,7 +21,14 @@ Cold plasma
 
 Hermitian storages are only valid for a lossless ( Hermitian ) plasma tensor; with damping,
 or with an imported tensor that is not Hermitian, or with PBC whose phase difference is not
-a multiple of pi ( since 20.0.6 ), ERMES switches to Full_matrix automatically.
+a multiple of pi ( since 20.0.6 ), ERMES switches to Full_matrix automatically. It also does so
+with imported element matrices ( Matrix_K_IVEM.bin ) that do not fit: not Hermitian in the plasma,
+or, with Herm-Symm, not symmetric in any other material.
+
+Not checked by ERMES: use Full_matrix instead of Herm-Symm with nodal elements ( RME, LL2P ) when
+E_par_tolerance is on, and with imported Robin matrices ( Matrix_P_IRBC.bin ) that are not symmetric.
+Nodal elements with contacts at a plasma boundary have not been tested with either Hermitian
+storage: use Full_matrix there too.
 
 ------------------------------------------------------------------------------------
 Solvers

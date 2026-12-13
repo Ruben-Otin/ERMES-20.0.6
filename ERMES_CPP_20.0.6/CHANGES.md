@@ -487,6 +487,31 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 - `windows/ERMES.vcxproj(.filters)`: `ERMES/Utils/MatchedPort.h` added ( header only, used by the Gaussian beam
   elements; it was missing from the project tree ).
 
+
+## 7. Imported element matrices with the Hermitian storages (`sources/modeler.cpp`, `sources/kernel.cpp`, `includes/modeler.h`) **[results change]**
+
+- `Herm-Symm` keeps one triangle of the element matrices of every material that is not plasma and takes the other as
+  equal to it. An imported matrix ( `Import_ele_matrix`, `Matrix_K_IVEM.bin` ) that is not symmetric, e.g. a Hermitian one,
+  lost part of its terms without a message. In the plasma ( exact vacuum material ), where `Herm-Symm` and `Herm-Full` both
+  take the lower triangle as the conjugate of the upper one, the same happened to a matrix that is not Hermitian.
+- New `Modeler::Check_Imported_VolElmts_vs_Storage()`, called before the matrices are sized: if an imported matrix does not
+  fit ( relative deviation above 1e-10 ), ERMES switches to `Full_matrix` with a warning, as it does for damping, for an
+  imported tensor and for periodic conditions with a phase.
+- If all the imported matrices fit, the storage chosen is kept and the results do not change. `Full_matrix` is not
+  affected. The file `Matrix_K_IVEM.bin` is read once more when a Hermitian storage is chosen.
+- Check: a wedge with a known field ( toroidal mode 65, terms in n imported, eps_r = 1 + 1e-9, second-order edge elements ):
+  relative error 1.99 with `Herm-Symm` before, 0.021 now, as with `Full_matrix`.
+- Not covered:
+  - `Herm-Symm` with nodal elements ( RME, LL2P ) and `E_par_tolerance` on. The change to the R, L, P basis is complex, so
+    a symmetric matrix is no longer symmetric after it, and `Herm-Symm` loses part of those it keeps as one symmetric
+    triangle ( materials that are not plasma, and boundary conditions such as an impedance wall ). This happens with
+    ERMES's own matrices too, without any imported one, and is not changed here. `Full_matrix` is not affected.
+  - Either Hermitian storage with nodal elements and contacts at a plasma boundary: not checked. The contact change
+    Trans(T)*K*T can have a complex T there, which would not keep a plasma matrix Hermitian ( from reading the code, not run ).
+  - Imported Robin matrices ( `Matrix_P_IRBC.bin` ): `Herm-Symm` still needs them to be symmetric, and does not check it.
+  - Full-wave mode: it stores one triangle ( except with periodic conditions with a complex phase, which use full
+    storage ) and still needs symmetric imported matrices.
+
 ---
 
 # ERMES 20.0.5 — corrections and improvements with respect to ERMES 20.0.4

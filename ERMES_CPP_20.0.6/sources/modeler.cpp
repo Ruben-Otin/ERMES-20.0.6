@@ -10740,6 +10740,96 @@ namespace Kratos
     }
 
     //********************************************************************************************************************************
+    //* - Checks that the Hermitian storages of the cold plasma mode can hold the imported volumetric element matrices.
+    //* - An element of plasma ( exact vacuum material ) goes to A_matrix, which keeps the upper triangle and takes the lower one as its
+    //*   complex conjugate ( Herm-Full and Herm-Symm ). Any other element goes to A_matrix_aux, which in Herm-Symm keeps the upper
+    //*   triangle and takes the lower one as equal to it. An imported matrix can be of any form, e.g. Hermitian in a dielectric, and
+    //*   the part that does not fit was lost without a message. If one does not fit, the Full_matrix storage is used.
+    //********************************************************************************************************************************
+    void Modeler::Check_Imported_VolElmts_vs_Storage()
+    {
+        if( !mImportEleMatrx || !mColdPlasmaMode || mBuildBSolutionMode || mpColdPlasma->Is_Full_Matrix() ) return;
+
+        std::fstream VolElements_file( mBaseFileName + "-4.dat", std::fstream::in );
+
+        std::ifstream K_file( "Matrix_K_IVEM.bin", std::ios::binary );
+
+        std::string line;
+
+        int NodesId[ 4 ], MatId;
+
+        // Same order of elements as in Build_Imported_VolElmts()
+        while( std::getline( VolElements_file, line ) )
+        {
+            if( line.substr( 0, 2 ) == "//" ) continue;
+
+            if( std::sscanf( line.c_str(), "VE(%d,%d,%d,%d,%d);", &NodesId[0], &NodesId[1], &NodesId[2], &NodesId[3], &MatId ) != 5 ) continue;
+
+            Vector<int> HONodesId;
+
+            Vector<Node::Pointer> pNodes;
+
+            Get_Volume_Element_Nodes( NodesId, HONodesId, pNodes );
+
+            Properties::Pointer pProperties = mpModel->GetProperties( MatId );
+
+            Element::Pointer pElement;
+
+            if     ( mElementOrder ==  0 ) pElement = Element::Pointer( new VolumeElement_3sb_ColdPlasma( pNodes, pProperties ) );
+            else if( mElementOrder ==  1 ) pElement = Element::Pointer( new VolumeElement_1st_ColdPlasma( pNodes, pProperties ) );
+            else if( mElementOrder ==  2 ) pElement = Element::Pointer( new VolumeElement_2nd_ColdPlasma( pNodes, pProperties ) );
+            else if( mElementOrder == 11 ) pElement = Element::Pointer( new VolumeElement_1eg_ColdPlasma( pNodes, pProperties ) );
+            else if( mElementOrder == 12 ) pElement = Element::Pointer( new VolumeElement_2eg_ColdPlasma( pNodes, pProperties ) );
+
+            pElement->SetPotentials( mPotentials );
+
+            Vector<int> EleIdsVector;
+
+            pElement->GetEquationIdVector( EleIdsVector );
+
+            int Size = EleIdsVector.size();
+
+            std::vector< std::complex<double> > K( Size * Size );
+
+            std::streamsize Chunck_Size = K.size() * sizeof( std::complex<double> );
+
+            K_file.read( reinterpret_cast<char*>( K.data() ), Chunck_Size );
+
+            // No matrix for this element: nothing is added to the system ( see Build_Imported_VolElmts )
+            if( K_file.gcount() != Chunck_Size ) return;
+
+            const bool IsPlasma = !pElement->GetIsIHL();
+
+            // Herm-Full stores both triangles outside the plasma
+            if( !IsPlasma && mpColdPlasma->Is_HermFull_Matrix() ) continue;
+
+            double KMax = 0.0, Dev = 0.0;
+
+            for( int i=0; i<Size; i++ )
+            {
+                for( int j=0; j<Size; j++ )
+                {
+                    const std::complex<double> Kij = K[ i * Size + j ], Kji = K[ j * Size + i ];
+
+                    const double AbsK = std::abs( Kij ), AbsD = std::abs( Kij - ( IsPlasma ? std::conj( Kji ) : Kji ) );
+
+                    if( AbsK > KMax ) KMax = AbsK;
+                    if( AbsD > Dev  ) Dev  = AbsD;
+                }
+            }
+
+            // Same tolerance as in ColdPlasma::Check_Imported_Tensor_vs_Storage()
+            if( Dev > 1.0e-10 * KMax )
+            {
+                if( IsPlasma ) mpColdPlasma->Use_Full_Matrix_Storage( "imported element matrices ( Matrix_K_IVEM.bin ) that are not Hermitian in the plasma" );
+                else           mpColdPlasma->Use_Full_Matrix_Storage( "imported element matrices ( Matrix_K_IVEM.bin ) that are not symmetric outside the plasma" );
+
+                return;
+            }
+        }
+    }
+
+    //********************************************************************************************************************************
     //* - Adds volumetric element matrices and vectors imported from the binary files "Matrix_K_IVEM.bin" and "Vector_R_IVEM.bin".
     //********************************************************************************************************************************
     void Modeler::Build_Imported_VolElmts()
