@@ -42,6 +42,11 @@ namespace Kratos
             mStabilizerOn = StabilizerOn;
         }
 
+        void SetAbsorbingLayer( AbsorbingLayer::Pointer pAbsorbingLayer )
+        {
+            mpAbsorbingLayer = pAbsorbingLayer;
+        }
+
         void SetFrequency( std::complex<double> NewFrequency )
         {
             mComplxFreqOn = true;
@@ -82,6 +87,8 @@ namespace Kratos
 
         std::complex<double> mComplxFreq;
 
+        AbsorbingLayer::Pointer mpAbsorbingLayer;   // empty if the element touches no layer
+
         double Calculate_Volume();
 
 	    double X( int i ){ return mNodes[ i-1 ]->X(); }
@@ -107,6 +114,8 @@ namespace Kratos
         void Get_Nodes_Natural_Coordinates( Vector<double>& nX, Vector<double>& nY, Vector<double>& nZ ); 
 
         void Get_CurlCurl_NiNj_Matrix( Matrix< std::complex<double> >& StiffMatrix ); 
+
+        void Add_Absorbing_Layer( Matrix< std::complex<double> >& EdgeBaseMatrix, std::complex<double> cMuInv, std::complex<double> w2cEps );
 
         void Add_Stabilization_Matrix( Matrix< std::complex<double> >& StiffMatrix ); 
 

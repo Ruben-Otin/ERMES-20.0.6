@@ -1008,6 +1008,12 @@ namespace Kratos
             }
         }      
 
+		// Absorbing layer
+		if( mpAbsorbingLayer )
+		{
+		    Add_Absorbing_Layer( EdgeBaseMatrix, cMuInv, w2cEps );
+		}
+
 		// Edge base matrix inclusion in stiffnes matrix - [ FYY ]
 		int NUM_FYs = 2*mNumEdges + mNumFaces;
 
@@ -1066,6 +1072,68 @@ namespace Kratos
 				StiffMatrix[ j + POS_J ][ i + POS_I ] = EdgeBaseMatrix[ i ][ j ];
             }
         }    
+	}
+
+	//******************************************************************************************************************************************
+    // - Absorbing layer: terms added to the Curl-Curl + NiNj matrix ( see Utils/AbsorbingLayer.h )
+    //******************************************************************************************************************************************
+    void VolumeElement_2eg_FullWave::Add_Absorbing_Layer( Matrix< std::complex<double> >& EdgeBaseMatrix, std::complex<double> cMuInv, std::complex<double> w2cEps )
+	{
+		// The stretch varies inside the element: more Gauss points than for the matrix without layer
+		Vector<double> cX, cY, cZ, W;
+
+		int numGaussPoints = GaussPoints3D_Order6( cX, cY, cZ, W );
+
+		double detJ = 6.0 * mVolume;
+
+		for( int gp=0; gp<numGaussPoints; gp++ ) 
+		{
+			W[ gp ] *= detJ; 
+		}
+
+		// 2nd order Whitney base functions
+		Matrix<double> Nx, Ny, Nz;
+
+		Whitney3D_Ni_2nd( Nx, Ny, Nz, cX, cY, cZ );
+
+		// Derivatives on Gauss points
+		Matrix<double> dNx_dX, dNx_dY, dNx_dZ, dNy_dX, dNy_dY, dNy_dZ, dNz_dX, dNz_dY, dNz_dZ;
+
+		Derivatives_On_Points( dNx_dX, dNx_dY, dNx_dZ, dNy_dX, dNy_dY, dNy_dZ, dNz_dX, dNz_dY, dNz_dZ, cX, cY, cZ );
+
+		// Curl of the base functions
+		Matrix<double> Cx( mNumBases, numGaussPoints );
+		Matrix<double> Cy( mNumBases, numGaussPoints );
+		Matrix<double> Cz( mNumBases, numGaussPoints );
+
+		for( int i=0; i<mNumBases; i++ )
+		{
+			for( int gp=0; gp<numGaussPoints; gp++ )
+			{
+				Cx[ i ][ gp ] = dNz_dY[ i ][ gp ] - dNy_dZ[ i ][ gp ];
+				Cy[ i ][ gp ] = dNx_dZ[ i ][ gp ] - dNz_dX[ i ][ gp ];
+				Cz[ i ][ gp ] = dNy_dX[ i ][ gp ] - dNx_dY[ i ][ gp ];
+			}
+		}
+
+		// Linear functions of the vertices, for the position of the Gauss points
+		Matrix<double> L;
+
+		Lagrange3D_Ni_1st( L, cX, cY, cZ );
+
+		double V[ 4 ][ 3 ];
+
+		for( int i=0; i<4; i++ )
+		{
+			V[ i ][ 0 ] = X( i+1 );
+			V[ i ][ 1 ] = Y( i+1 );
+			V[ i ][ 2 ] = Z( i+1 );
+		}
+
+		Matrix<double>* N[ 3 ]    = { &Nx, &Ny, &Nz };
+		Matrix<double>* Curl[ 3 ] = { &Cx, &Cy, &Cz };
+
+		mpAbsorbingLayer->Add_To_Edge_Matrix( EdgeBaseMatrix, mNumBases, V, L, W, N, Curl, cMuInv, w2cEps );
 	}
 
 	//******************************************************************************************************************************************

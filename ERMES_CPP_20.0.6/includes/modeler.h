@@ -21,6 +21,7 @@
 #include "../linear_solvers/complex_solver.h"
 
 #include "../ERMES/ColdPlasma.h"
+#include "../ERMES/Utils/AbsorbingLayer.h"
 
 namespace Kratos
 {
@@ -356,6 +357,12 @@ namespace Kratos
 
         void Clear_Singularities();
 
+        bool Is_AbsorbingLayer_On();
+        void Check_Absorbing_Layer_Element( int* NodesId, unsigned int PropertiesId, double LastFrequency );
+
+        void Check_Absorbing_Layer_Element_Plasma( int* NodesId, Properties::Pointer pProperties, double V[ 4 ][ 3 ], double LastFrequency );
+        void Report_Absorbing_Layers();
+
         void Set_Edge_Elements_DOFs    ( int* NodesId );
         void Collapse_LL2P_Bubbles     ( int* NodesId );
         void Plasma_Profile_Interpolate( int* NodesId );
@@ -475,6 +482,10 @@ namespace Kratos
 	    void Extract_ColdPlasma_AllParameters     ();
     
         void Check_Consistency();
+        void Read_Absorbing_Layers();
+        void Check_Absorbing_Layer_Face( int* NodesId );
+        void Check_Absorbing_Layer_Source( int* NodesId );
+        void Get_Vertices_Coordinates( int* NodesId, int numNodes, double V[][ 3 ] );
         void Print_Set_Up_Info();
     
         void Send_Error_Msg( String ErrorMsg, String CheckMsg, int VerticalSpaces );
@@ -540,6 +551,8 @@ namespace Kratos
         std::map<Dof::Pointer, std::complex<double>, ComparePDof> mPrescribedFixedValue; // Prescribed value of each fixed DOF ( local coordinates )
 
 	    ColdPlasma::Pointer mpColdPlasma;
+
+        AbsorbingLayer::Pointer mpAbsorbingLayer;   // empty without <problem_name>-20.dat
 
         ComplexSolver::Pointer mpLinearSolver;
 

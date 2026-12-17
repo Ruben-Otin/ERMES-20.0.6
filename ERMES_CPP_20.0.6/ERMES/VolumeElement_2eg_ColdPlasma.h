@@ -35,6 +35,11 @@ namespace Kratos
             mpColdPlasma = pColdPlasma; 
         }
 
+        void SetAbsorbingLayer( AbsorbingLayer::Pointer pAbsorbingLayer )
+        {
+            mpAbsorbingLayer = pAbsorbingLayer;
+        }
+
         void SetStabilizer( bool StabilizerOn )
         {
             mStabilizerOn = StabilizerOn;
@@ -78,6 +83,8 @@ namespace Kratos
 
         ColdPlasma::Pointer mpColdPlasma;
 
+        AbsorbingLayer::Pointer mpAbsorbingLayer;   // empty if the element touches no layer
+
         double Calculate_Volume(); 
 
 	    double X( int i ){ return mNodes[ i-1 ]->X(); }
@@ -107,6 +114,8 @@ namespace Kratos
         void PermittivityTensor_OnGaussPoints( Vector< Matrix< std::complex<double> > >& TEgp, Matrix< double >& N );
 
         void Get_Edge_Formulation_Matrix_EA( Matrix< std::complex<double> >& StiffMatrix );
+
+        void Add_Absorbing_Layer( Matrix< std::complex<double> >& EdgeBaseMatrix, std::complex<double> cInvMu, double w2 );
 
         void Add_Edge_Stabilizatn_Matrix_EA( Matrix< std::complex<double> >& StiffMatrix, Vector< Matrix< std::complex<double> > >& TEgp, Vector<double>& W, Matrix<double>& Nx, Matrix<double>& Ny, Matrix<double>& Nz );
 

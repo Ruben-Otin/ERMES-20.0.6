@@ -487,6 +487,59 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 - `windows/ERMES.vcxproj(.filters)`: `ERMES/Utils/MatchedPort.h` added ( header only, used by the Gaussian beam
   elements; it was missing from the project tree ).
 
+## 7. Absorbing layers for the edge elements in full-wave and cold plasma modes
+- New optional file `<problem_name>-20.dat`: one absorbing layer ( perfectly matched layer, PML ) per line,
+  `x y z  nx ny nz  L  [ a b p ]`: a point of the layer's inner face, the normal pointing into it ( any direction ), the
+  thickness in metres and the stretch s = 1 + ( a + j b ) u^p at the fraction u of the thickness ( default 4, 8, 2 ).
+  Lines starting with `//` are comments. Every volume element beyond the inner face is in the layer and keeps its own
+  material, which must not change along the normal inside the layer ( not checked ); the outer face is normally a PEC ( perfect electric conductor ).
+  Layers on perpendicular faces may overlap ( edges and corners of a box ).
+- New `ERMES/Utils/AbsorbingLayer.h` ( reading, checks, tensors ). `VolumeElement_1eg_FullWave` and
+  `VolumeElement_2eg_FullWave`: new `Add_Absorbing_Layer()`, which adds the layer's terms to the element matrix with the
+  216-point rule. The matrix stays symmetric. `sources/modeler.cpp`, `sources/kernel.cpp`: reading after
+  `Check_Consistency()`, check of every volume element while the edge DOFs are set, and a summary on screen with the
+  layer's own reflection in vacuum ( at the first frequency of a sweep, where it is largest ). That number leaves out the
+  mesh's error, which is the larger part for a strong, thin layer ( b = 32, a quarter of a wavelength thick, 45 degrees: 5e-11 printed, 3.5e-3 in the solution ). It is the larger part for the
+  default layer too ( 45 degrees, 12 elements per wavelength: 5e-11 printed, about 1e-5 in the solution ).
+- Default layer, one wavelength thick, in vacuum, 12 and 16 elements per wavelength, 0 to 60 degrees: a plane wave's
+  reflection read from the solution is below 1e-3 with second-order elements ( `EDG_2nd` ). First-order elements
+  ( `EDG_1st` ) reflect more: up to about 2e-3 ( E along the layer's face ) at 45 degrees and 12 elements per wavelength.
+- ERMES stops if the file is malformed or a layer cannot absorb ( b <= 0 ), if the mesh goes beyond a layer's end, a layer
+  has no element or a material in it has Re( mu ) <= 0 or Re( eps ) < 0 ( at either end of a frequency sweep ),
+  and for nodal elements, the electrostatic and complex frequency modes, AV potentials, edge stabilization and imported volume element matrices. It warns
+  if the mesh ends before a layer does, if elements are longer than 1/12 of a wavelength across it, and if a port,
+  far-field or other Robin face, or a J source element, lies wholly or partly inside a layer. Imported nodal currents
+  inside a layer give no warning; no current is stretched.
+- E inside a layer is the field of the stretched problem, not the physical one, and H there is the curl of that E with the
+  unstretched mu. The Joule heating knows only the conductivity, so it does not include what the layer absorbs. The power
+  balance does include it, in the power absorbed by the materials: a vacuum box ending in a layer shows all its input
+  power there, and none going out.
+- Cold plasma mode ( `VolumeElement_1eg_ColdPlasma`, `VolumeElement_2eg_ColdPlasma`: new `Add_Absorbing_Layer()` ): the
+  permittivity tensor K becomes det( S ) S^-1 K S^-1 ( interpolated from the vertices as without the layer ) and 1 / mu
+  becomes S S / ( mu det( S ) ). K has an antisymmetric part and the stretch is complex, so the matrix is neither
+  symmetric nor Hermitian: a Hermitian storage ( 1 or 2 ) is switched to full storage, with a warning.
+- In a magnetised plasma a stretch can amplify instead of absorb ( a backward wave ). Before assembly ERMES runs a guard
+  for each layer and each distinct permittivity tensor in it: over the tangential indices |N_t| <= 1 of the layer's face it
+  finds the four normal indices, tells outgoing from incoming by limiting absorption, and prints E_min, the smallest
+  round-trip exponent over its samples ( a round trip multiplies a pair of modes by exp( -K0 L E ); a sampled minimum,
+  not a bound ). It stops if E_min < -1e-3, printing where and
+  for which pair. It also prints N_mesh, the largest index there, and warns where elements are longer across the layer
+  than 1 / ( 12 N_mesh ) vacuum wavelengths. Two optional keyword lines: `band <N>` sets the tested band for the
+  layers after it, `guard warn` turns the stop into a warning ( for tests ). Checked: the printed E_min and N_mesh equal a
+  Python transcription of the same test within 5e-6 for four plasmas; a backward-wave plasma ( Omega_pe^2 / Omega^2 = 1.05, Omega_ce / Omega = 0.3, B along the
+  face ) is refused before assembly ( E_min = -1.633 ). Told to go on ( `guard warn` ), the field in front of the layer is
+  about 50 times that of a plasma the guard accepts; the field does not grow into the layer, and no run without the layer
+  was made in that plasma, so this does not show that the layer is the cause.
+- Default layer, one longest normal wavelength thick, in a uniform plasma ( Omega_pe^2 / Omega^2 = 0.51, Omega_ce / Omega = 0.3 at 30 GHz, three directions
+  of B ), both outgoing modes launched, 12 and 16 elements per vacuum wavelength, second-order elements, angle theta
+  defined by the beam's central tangential index N_t = sin( theta ): the wave read back in front of the layer is at most
+  1.6e-4 of the incoming one at 0 and 15 degrees. At 30 degrees ( a beam 5 vacuum wavelengths wide ) the readings are 3e-4
+  to 1.7e-3, each with the difference between fits on two halves of the reading region below 1.5e-3; reading plus that
+  difference is below 2.8e-3. At 40-45 degrees, where the X mode is evanescent at the central N_t and the O mode near its
+  turning point, the beam test could not read the reflection; why is not established.
+  One collision frequency for the whole plasma means a graded collisional layer cannot be built.
+- Without the file nothing changes.
+
 ---
 
 # ERMES 20.0.5 — corrections and improvements with respect to ERMES 20.0.4

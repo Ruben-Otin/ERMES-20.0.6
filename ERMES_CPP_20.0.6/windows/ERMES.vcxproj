@@ -438,6 +438,7 @@
     <ClInclude Include="..\ERMES\Utils\PhysicalConstants.h" />
     <ClInclude Include="..\ERMES\Utils\ChargeSource.h" />
     <ClInclude Include="..\ERMES\Utils\TriangleGradient.h" />
+    <ClInclude Include="..\ERMES\Utils\AbsorbingLayer.h" />
     <ClInclude Include="..\ERMES\Utils\MatchedPort.h" />
   </ItemGroup>
   <!-- METIS 5 and GKlib ( bundled sources, Apache-2.0, see external_libraries\metis and \GKlib ):

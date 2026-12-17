@@ -2023,7 +2023,204 @@ namespace Kratos
 
         Print_Set_Up_Info();
 
+        Read_Absorbing_Layers();
+
         std::cout << "Reading nodes and conditions..." << std::endl; 
+    }
+
+    //*****************************************************************************************************************
+    //* - Reads the absorbing layers, if <problem_name>-20.dat exists, and checks that the set-up allows them.
+    //*****************************************************************************************************************
+    void Modeler::Read_Absorbing_Layers()
+    {
+        std::ifstream Layer_File( mBaseFileName + "-20.dat" );
+
+        if( !Layer_File.is_open() ) return;
+
+        String File_Check_Msg( "Please, check the absorbing layers file ( -20.dat )." );
+        String Mode_Check_Msg( "Please, change the problem set-up or remove the absorbing layers file ( -20.dat )." );
+
+        AbsorbingLayer::Pointer pLayers( new AbsorbingLayer );
+
+        std::string Error = pLayers->Read( Layer_File );
+
+        if( !Error.empty() )
+        {
+            Send_Error_Msg( String( ( "Absorbing layers file, " + Error ).c_str() ), File_Check_Msg, 0 );
+        }
+
+        if( pLayers->NumberOfLayers() == 0 )
+        {
+            std::cout << "WARNING: the absorbing layers file ( -20.dat ) has no layer." << std::endl << std::endl;
+
+            return;
+        }
+
+        // The layer is only in the matrix of the edge elements in full-wave and cold plasma modes, without potentials or stabilization
+        String Reason;
+
+        if     ( mElectrostaticMode ) Reason = "Absorbing layers not defined for the electrostatic mode";
+        else if( !mEdgeElementsOn   ) Reason = "Absorbing layers only implemented for edge elements";
+        else if( mComplxFreqMode    ) Reason = "Absorbing layers not implemented for the complex frequency mode";
+        else if( mPotentials        ) Reason = "Absorbing layers not implemented for the AV potentials";
+        else if( mEDGE_stabilize    ) Reason = "Absorbing layers not implemented with the edge elements stabilization";
+        else if( mImportEleMatrx    ) Reason = "Absorbing layers not implemented with imported volume element matrices";
+
+        if( !Reason.empty() ) Send_Error_Msg( Reason, Mode_Check_Msg, 0 );
+
+        mpAbsorbingLayer = pLayers;
+
+        // Cold plasma mode: the layer's matrix is neither Hermitian nor symmetric ( also in LoadPlasmaParameters )
+        if( mColdPlasmaMode && mpColdPlasma ) mpColdPlasma->Use_Full_Matrix_Storage( "absorbing layers" );
+    }
+
+    bool Modeler::Is_AbsorbingLayer_On()
+    {
+        return ( mpAbsorbingLayer != nullptr );
+    }
+
+    //*****************************************************************************************************************
+    //* - Coordinates of the first numNodes nodes of an element ( the Ids in the input files start at 1 ).
+    //*****************************************************************************************************************
+    void Modeler::Get_Vertices_Coordinates( int* NodesId, int numNodes, double V[][ 3 ] )
+    {
+        for( int i=0; i<numNodes; i++ )
+        {
+            Node::Pointer pNode = mpModel->GetNode( NodesId[ i ] - 1 );
+
+            V[ i ][ 0 ] = pNode->X();
+            V[ i ][ 1 ] = pNode->Y();
+            V[ i ][ 2 ] = pNode->Z();
+        }
+    }
+
+    //*****************************************************************************************************************
+    //* - Checks a volume element against the absorbing layers, before building. LastFrequency: end of a sweep, or zero.
+    //*****************************************************************************************************************
+    void Modeler::Check_Absorbing_Layer_Element( int* NodesId, unsigned int PropertiesId, double LastFrequency )
+    {
+        // If PropertiesId == 0 throw error, material not assigned
+        if( PropertiesId == 0 ) throw 0; 
+
+        double V[ 4 ][ 3 ];
+
+        Get_Vertices_Coordinates( NodesId, 4, V );
+
+        if( !mpAbsorbingLayer->Touches( V ) ) return;
+
+        Properties::Pointer pProperties = mpModel->GetProperties( PropertiesId );
+
+        if( mColdPlasmaMode )
+        {
+            Check_Absorbing_Layer_Element_Plasma( NodesId, pProperties, V, LastFrequency );
+
+            return;
+        }
+
+        // A frequency sweep starts at mProblemFrequency. The mesh has to resolve the wavelength at its end
+        double First = mProblemFrequency;
+        double Last  = (std::max)( First, LastFrequency );
+
+        // Re( eps ) changes steadily with the frequency, so its lowest value is at one end of the sweep
+        double Eps   = (*pProperties)( REAL_ELECTRIC_PERMITTIVITY );
+        double Sigma = (*pProperties)( IMAG_ELECTRIC_CONDUCTIVITY );
+        double MuR   = (*pProperties)( REAL_MAGNETIC_PERMEABILITY );
+
+        double EpsFirst = Eps - Sigma / ( First * PhysConst::Eps0 );
+        double EpsLast  = Eps - Sigma / ( Last  * PhysConst::Eps0 );
+
+        std::string Error = mpAbsorbingLayer->Check_Element( V, (std::min)( EpsFirst, EpsLast ), EpsLast, MuR, Last );
+
+        if( !Error.empty() )
+        {
+            Send_Error_Msg( String( ( "Absorbing layers: " + Error ).c_str() ), "Please, check the mesh, the materials and the absorbing layers file ( -20.dat ).", 0 );
+        }
+    }
+
+    //*****************************************************************************************************************
+    //* - Cold plasma mode: the relative permittivity tensors at the four vertices go to the layer's guard, at the first
+    //*   frequency and, in a sweep, at the last. A material that is not the plasma ( see SetPlasmaIHL ) gives mu eps I.
+    //*****************************************************************************************************************
+    void Modeler::Check_Absorbing_Layer_Element_Plasma( int* NodesId, Properties::Pointer pProperties, double V[ 4 ][ 3 ], double LastFrequency )
+    {
+        double sg_real = (*pProperties)( REAL_ELECTRIC_CONDUCTIVITY );
+        double sg_imag = (*pProperties)( IMAG_ELECTRIC_CONDUCTIVITY );
+        double ep_real = (*pProperties)( REAL_ELECTRIC_PERMITTIVITY );
+        double ep_imag = (*pProperties)( IMAG_ELECTRIC_PERMITTIVITY );
+        double mu_real = (*pProperties)( REAL_MAGNETIC_PERMEABILITY );
+        double mu_imag = (*pProperties)( IMAG_MAGNETIC_PERMEABILITY );
+
+        bool IsPlasma = ( sg_real == 0.0 ) && ( sg_imag == 0.0 ) && ( ep_real == 1.0 ) && ( ep_imag == 0.0 ) && ( mu_real == 1.0 ) && ( mu_imag == 0.0 );
+
+        double Frequencies[ 2 ] = { mProblemFrequency, ( LastFrequency > mProblemFrequency ) ? LastFrequency : 0.0 };
+
+        for( int f=0; f<2; f++ )
+        {
+            double w = Frequencies[ f ];
+
+            if( !( w > 0.0 ) ) continue;
+
+            std::complex<double> Kr[ 4 ][ 3 ][ 3 ];
+
+            for( int v=0; v<4; v++ )
+            {
+                if( IsPlasma )
+                {
+                    Matrix< std::complex<double> > T;
+
+                    mpColdPlasma->Get_PermittivityTensor_OnNode( T, mpModel->GetNode( NodesId[ v ] - 1 ), w );
+
+                    for( int r=0; r<3; r++ ) for( int c=0; c<3; c++ ) Kr[ v ][ r ][ c ] = T[ r ][ c ] / PhysConst::Eps0;
+                }
+                else
+                {
+                    std::complex<double> cEps( ep_real - sg_imag / ( w * PhysConst::Eps0 ), ep_imag + sg_real / ( w * PhysConst::Eps0 ) );
+
+                    std::complex<double> cMu( mu_real, mu_imag );
+
+                    for( int r=0; r<3; r++ ) for( int c=0; c<3; c++ ) Kr[ v ][ r ][ c ] = ( r == c ) ? cMu * cEps : std::complex<double>( 0.0, 0.0 );
+                }
+            }
+
+            std::string Error = mpAbsorbingLayer->Check_Element_Plasma( V, Kr, w * std::sqrt( PhysConst::Eps0 * PhysConst::Mu0 ) );
+
+            if( !Error.empty() )
+            {
+                Send_Error_Msg( String( ( "Absorbing layers: " + Error ).c_str() ), "Please, check the mesh, the materials and the absorbing layers file ( -20.dat ).", 0 );
+            }
+        }
+    }
+
+    void Modeler::Report_Absorbing_Layers()
+    {
+        std::string Error = mpAbsorbingLayer->Report( mProblemFrequency );
+
+        if( !Error.empty() )
+        {
+            Send_Error_Msg( String( ( "Absorbing layers: " + Error ).c_str() ), "Please, check the mesh and the absorbing layers file ( -20.dat ).", 0 );
+        }
+    }
+
+    void Modeler::Check_Absorbing_Layer_Face( int* NodesId )
+    {
+        if( !mpAbsorbingLayer ) return;
+
+        double V[ 3 ][ 3 ];
+
+        Get_Vertices_Coordinates( NodesId, 3, V );
+
+        mpAbsorbingLayer->Check_Face( V );
+    }
+
+    void Modeler::Check_Absorbing_Layer_Source( int* NodesId )
+    {
+        if( !mpAbsorbingLayer ) return;
+
+        double V[ 4 ][ 3 ];
+
+        Get_Vertices_Coordinates( NodesId, 4, V );
+
+        mpAbsorbingLayer->Check_Source( V );
     }
 
     //*****************************************************************************************************************
@@ -2202,6 +2399,16 @@ namespace Kratos
         if( mComplxFreqMode )
         {
             pElement->SetFrequency( mComplexFrequency );
+        }
+
+        // Absorbing layers: only for the elements that touch one
+        if( mpAbsorbingLayer )
+        {
+            double V[ 4 ][ 3 ];
+
+            Get_Vertices_Coordinates( NodesId, 4, V );
+
+            if( mpAbsorbingLayer->Touches( V ) ) pElement->SetAbsorbingLayer( mpAbsorbingLayer );
         }
     }
 
@@ -2748,6 +2955,9 @@ namespace Kratos
     //*************************************************************************************************************************************
     void Modeler::Generate_Source_Element( int* NodesId, unsigned int PropertiesId )
     {
+        // Warn if the source is inside an absorbing layer
+        Check_Absorbing_Layer_Source( NodesId );
+
         // Get volume element nodes
         Vector<int> HONodesId;
 
@@ -2896,6 +3106,9 @@ namespace Kratos
     //*************************************************************************************************************************************
     void Modeler::Generate_FarField_Element_ColdPlasma( int* NodesId, unsigned int PropertiesId )
     {
+        // Warn if the face is inside an absorbing layer
+        Check_Absorbing_Layer_Face( NodesId );
+
         // Build_B mode: far-field elements have no source term ( matrix only )
         if( mBuildBSolutionMode ) return;
 
@@ -2971,6 +3184,9 @@ namespace Kratos
     //*************************************************************************************************************************************
     void Modeler::Generate_FarField_Element_FullWave( int* NodesId )
     {
+        // Warn if the face is inside an absorbing layer
+        Check_Absorbing_Layer_Face( NodesId );
+
         // Build_B mode: far-field elements have no source term ( matrix only )
         if( mBuildBSolutionMode ) return;
 
@@ -3040,6 +3256,9 @@ namespace Kratos
     //*************************************************************************************************************************************
     void Modeler::Generate_GenericRobin_Element_FullWave( int* NodesId, unsigned int PropertiesId )
     {
+        // Warn if the face is inside an absorbing layer
+        Check_Absorbing_Layer_Face( NodesId );
+
         // Get surface element nodes
         Vector<int> HONodesId;
 
@@ -3189,6 +3408,9 @@ namespace Kratos
     //*************************************************************************************************************************************
     void Modeler::Generate_RectPort_TE10_Element( int* NodesId, unsigned int PropertiesId )
     {
+        // Warn if the face is inside an absorbing layer
+        Check_Absorbing_Layer_Face( NodesId );
+
 		// Get surface element nodes
         Vector<int> HONodesId;
 
@@ -3279,6 +3501,9 @@ namespace Kratos
     //*************************************************************************************************************************************
     void Modeler::Generate_CoaxPort_TEM_Element( int* NodesId, unsigned int PropertiesId )
     {
+        // Warn if the face is inside an absorbing layer
+        Check_Absorbing_Layer_Face( NodesId );
+
 		// Get surface element nodes
         Vector<int> HONodesId;
 
@@ -9232,6 +9457,9 @@ namespace Kratos
 		mpColdPlasma = ColdPlasma::Pointer( new ColdPlasma( mBaseFileName ) );
 
         mpColdPlasma->Load_Data( plasma_file_name );
+
+        // Absorbing layers: their matrix is neither Hermitian nor symmetric ( also in Read_Absorbing_Layers )
+        if( mpAbsorbingLayer ) mpColdPlasma->Use_Full_Matrix_Storage( "absorbing layers" );
 	}
 
 	//**********************************************************************************************************************
@@ -10939,6 +11167,9 @@ namespace Kratos
             LineStrm >> NodesId[ 1 ];
             LineStrm >> NodesId[ 2 ];
             LineStrm >> SurfId;
+
+            // Warn if the face is inside an absorbing layer
+            Check_Absorbing_Layer_Face( NodesId );
 
             Vector<int> HONodesId;
 

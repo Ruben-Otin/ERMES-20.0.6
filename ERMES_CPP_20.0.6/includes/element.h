@@ -16,6 +16,7 @@
 #include "../includes/process_info.h"
 
 #include "../ERMES/ColdPlasma.h"
+#include "../ERMES/Utils/AbsorbingLayer.h"
 
 namespace Kratos
 {
@@ -115,6 +116,9 @@ namespace Kratos
         virtual void SetNormalType( std::map<unsigned int, char>& Type_Of_BCNormal ){}
 
         virtual void SetPlasmaModel( ColdPlasma::Pointer pColdPlasma ){}
+
+        // Absorbing layers the element touches ( edge elements in full-wave mode; see ERMES/Utils/AbsorbingLayer.h )
+        virtual void SetAbsorbingLayer( AbsorbingLayer::Pointer pAbsorbingLayer ){}
 
         virtual void SetPotentials( bool PotentialsOn ){}
         virtual void SetImpJCharge( bool ImpJChargeOn ){}   // ERMES 20.0.6: Imp_J_charge On/Off ( J source elements )

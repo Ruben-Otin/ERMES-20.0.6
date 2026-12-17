@@ -1005,6 +1005,11 @@ namespace Kratos
 			Read_Volume_Elements_File( mSetEdgeDOFs );
 		}
 
+		if( mpModeler->Is_AbsorbingLayer_On() ) 
+		{
+			mpModeler->Report_Absorbing_Layers();
+		}
+
 		if( mpModeler->Is_Plasma_Profile_Resized() ) 
 		{
 			Read_Volume_Elements_File( mPlasmaInterplte ); 
@@ -1269,7 +1274,12 @@ namespace Kratos
         else if( mFSing5L ) mpModeler->FindSing5L( NodesId );                         
         else if( mFSing6L ) mpModeler->FindSing6L( NodesId );
 
-		else if( mSetEdgeDOFs     ) mpModeler->Set_Edge_Elements_DOFs    ( NodesId );  
+		else if( mSetEdgeDOFs     )
+		{
+			mpModeler->Set_Edge_Elements_DOFs( NodesId );
+
+			if( mpModeler->Is_AbsorbingLayer_On() ) mpModeler->Check_Absorbing_Layer_Element( NodesId, PropertiesId, mFrequencySweep ? mEndFreq : 0.0 );
+		}
         else if( mCollapseBubbles ) mpModeler->Collapse_LL2P_Bubbles     ( NodesId );
         else if( mPlasmaInterplte ) mpModeler->Plasma_Profile_Interpolate( NodesId );
 
