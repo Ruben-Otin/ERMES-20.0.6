@@ -7,6 +7,9 @@
 #include <cmath>
 #include <cctype>
 #include <algorithm>
+#include <cstdlib>
+#include <string>
+#include <vector>
 
 namespace Kratos
 {
@@ -143,14 +146,28 @@ namespace Kratos
 		// Damping value
 		dataFile >> mDamping_value;
 
+		// Optional profiles of the damping value and of the species densities relative to ne
+		std::string DampingFile, SpeciesFile, MidEdgeFile;
+
+		if( dataFile.fail() && !dataFile.eof() )
+		{
+			Send_Error_Msg( "Unreadable damping value in cold plasma data file", "Please, check the plasma input files." );
+		}
+
+		Read_Profile_Paths( dataFile, DampingFile, SpeciesFile, MidEdgeFile );
+
 		// Closing cold plasma data file
         dataFile.close();
+
+        // The species of the profile are part of the species table
+        if( mIs_Species_Profile ) Read_Species_Header( SpeciesFile );
 
         // Build the species table once ( it is used in every permittivity evaluation )
         Set_Species_Table();
 
         // Hermitian matrix storage is only valid for a lossless ( Hermitian ) plasma tensor
-        Check_Matrix_Storage_vs_Damping();
+        // ( with a damping profile this is checked after reading it, in Read_Damping_Profile() )
+        if( !mIs_Damping_Profile ) Check_Matrix_Storage_vs_Damping();
 
 		// Complete cold plasma set-up
 		if( mGeometryExtType < 2 )
@@ -169,6 +186,11 @@ namespace Kratos
 			Read_eDensity_File_3D( eDensityFile );
 		    Read_sBfields_File_3D( sBfieldsFile );		
 		}
+
+		if( mIs_Damping_Profile ) Read_Damping_Profile( DampingFile );
+		if( mIs_Species_Profile ) Read_Species_Profile( SpeciesFile );
+
+		if( !MidEdgeFile.empty() ) Read_MidEdge_File( MidEdgeFile );
 
 		if( mGeometryExtType == 3 )
 		{
@@ -222,6 +244,624 @@ namespace Kratos
 	}
 
 	//***************************************************************************************************************************
+	//* - Profiles of the damping value and of the species fractions: reads the optional lines that end the data of the plasma
+	//*   material, "Damping_profile <path>", "Species_profile <path>", "Profile_order <1 or 2>" and "Midedge_profile <path>"
+	//*   ( any order ). GiD writes one block of data per plasma material and only the first one is used: reading stops at a line
+	//*   that starts a new block ( a number ).
+	//***************************************************************************************************************************
+	void ColdPlasma::Read_Profile_Paths( std::istream& rStream, std::string& DampingFile, std::string& SpeciesFile, std::string& MidEdgeFile )
+	{
+		std::string line, Order;
+
+		while( std::getline( rStream, line ) )
+		{
+			std::size_t b = line.find_first_not_of( " \t\r" );
+
+			if( b == std::string::npos ) continue;
+
+			if( Is_Data_Line( line ) ) break;
+
+			line = line.substr( b, line.find_last_not_of( " \t\r" ) - b + 1 );
+
+			const std::size_t e       = line.find_first_of( " \t" );
+			const std::string Keyword = line.substr( 0, e );
+			const std::string Path    = ( e == std::string::npos ) ? std::string() : line.substr( line.find_first_not_of( " \t", e ) );
+
+			std::string* pFile = nullptr;
+
+			if( Keyword == "Damping_profile" ) pFile = &DampingFile;
+			if( Keyword == "Species_profile" ) pFile = &SpeciesFile;
+			if( Keyword == "Midedge_profile" ) pFile = &MidEdgeFile;
+			if( Keyword == "Profile_order"   ) pFile = &Order;
+
+			if( pFile == nullptr )
+			{
+				Send_Error_Msg_Str( "Unknown line in cold plasma data file: " + line,
+				                    "Expected: Damping_profile <path>, Species_profile <path>, Profile_order <1 or 2> or Midedge_profile <path>" );
+			}
+
+			std::string& File = *pFile;
+
+			if( Path.empty() )
+			{
+				if( pFile == &Order ) Send_Error_Msg( "No number after Profile_order in cold plasma data file", "Expected: Profile_order 1 or Profile_order 2" );
+
+				Send_Error_Msg_Str( "No file path after " + Keyword + " in cold plasma data file", "Expected: " + Keyword + " <path>" );
+			}
+			if( !File.empty() ) Send_Error_Msg_Str( "Repeated " + Keyword + " line in cold plasma data file", "Please, keep only one." );
+
+			File = Path;
+		}
+
+		if( !DampingFile.empty() && ( mDamping_mode == 0 ) )
+		{
+			Send_Error_Msg( "Damping profile with No_damping", "Please, select a damping mode or remove the damping profile." );
+		}
+
+		if( ( mGeometryExtType == 3 ) && !( DampingFile.empty() && SpeciesFile.empty() ) )
+		{
+			Send_Error_Msg( "Damping or species profile with an imported permittivity tensor", "Please, include the profiles in the imported tensor." );
+		}
+
+		if( !Order.empty() && ( Order != "1" ) && ( Order != "2" ) )
+		{
+			Send_Error_Msg_Str( "Unknown Profile_order in cold plasma data file: " + Order, "Expected: Profile_order 1 or Profile_order 2" );
+		}
+
+		mProfile_Order = ( Order == "2" ) ? 2 : 1;
+
+		if( ( mProfile_Order == 2 ) && ( mGeometryExtType == 3 ) )
+		{
+			Send_Error_Msg( "Profile_order 2 with an imported permittivity tensor", "Please, remove the line Profile_order 2." );
+		}
+
+		// The files of Full_3D only have values at the nodes of the mesh
+		if( ( mProfile_Order == 2 ) && ( mGeometryExtType == 2 ) && MidEdgeFile.empty() )
+		{
+			Send_Error_Msg( "Profile_order 2 in Full_3D without the plasma in the middle of the edges", "Please, add the line Midedge_profile <path>." );
+		}
+
+		if( !MidEdgeFile.empty() && ( ( mProfile_Order != 2 ) || ( mGeometryExtType != 2 ) ) )
+		{
+			Send_Error_Msg( "Midedge_profile is only used in Full_3D with Profile_order 2", "Please, add the line Profile_order 2 or remove Midedge_profile." );
+		}
+
+		if( mProfile_Order == 2 ) std::cout << "Cold plasma: second-order interpolation of the plasma tensor" << std::endl;
+
+		mIs_Damping_Profile = !DampingFile.empty();
+		mIs_Species_Profile = !SpeciesFile.empty();
+	}
+
+	//***************************************************************************************************************************
+	//* - Species named in the first line of the species profile file: "Species H1_1+ H2_1+ ...". It is read before the species
+	//*   table is built, because a species of the profile belongs to the table even if its constant fraction is zero.
+	//***************************************************************************************************************************
+	void ColdPlasma::Read_Species_Header( const std::string& FileName )
+	{
+		// Names of the species, as in GiD without the ending "_/_ne" ( same order as in Set_Species_Table() )
+		const char* Names[ mMaxSpecies ] = { "", "H1_1+", "H2_1+", "H3_1+", "He3_1+", "He3_2+", "He4_1+", "He4_2+",
+		                                     "Be9_1+", "Be9_2+", "Be9_3+", "Be9_4+", "Ne20_10+", "Ni60_20+", "W184_25+" };
+
+		std::ifstream File( FileName );
+
+		if( !File.is_open() )
+		{
+			Send_Error_Msg_Str( "Error opening species profile file " + FileName, "Please, check file path." );
+		}
+
+		std::string line, word;
+
+		// Blank and comment lines may come before it
+		while( std::getline( File, line ) && ( ( line.find_first_not_of( " \t\r" ) == std::string::npos ) || Is_Comment_Line( line ) ) ) {}
+
+		std::stringstream LineStrm( line );
+
+		if( !( LineStrm >> word ) || ( word != "Species" ) )
+		{
+			Send_Error_Msg_Str( "No species names in species profile file " + FileName, "Expected first line: Species H1_1+ H2_1+ ..." );
+		}
+
+		mNumProfSpecies = 0;
+
+		while( LineStrm >> word )
+		{
+			int s = 1;
+
+			while( ( s < mMaxSpecies ) && ( word != Names[ s ] ) ) s++;
+
+			if( s == mMaxSpecies )
+			{
+				Send_Error_Msg_Str( "Unknown species in species profile file: " + word, "Names as in GiD, without _/_ne: H1_1+, H2_1+, He3_2+ ..." );
+			}
+
+			for( int k=0; k<mNumProfSpecies; k++ )
+			{
+				if( mProfSp_Table[ k ] == s ) Send_Error_Msg_Str( "Repeated species in species profile file: " + word, "Please, keep only one column per species." );
+			}
+
+			mProfSp_Table[ mNumProfSpecies++ ] = s;
+		}
+
+		if( mNumProfSpecies == 0 )
+		{
+			Send_Error_Msg_Str( "No species names in species profile file " + FileName, "Expected first line: Species H1_1+ H2_1+ ..." );
+		}
+
+		while( std::getline( File, line ) )
+		{
+			std::stringstream NextStrm( line );
+
+			if( ( NextStrm >> word ) && ( word == "Species" ) )
+			{
+				Send_Error_Msg_Str( "Second Species line in species profile file " + FileName + ": " + line, "Please, keep only one." );
+			}
+		}
+	}
+
+	//***************************************************************************************************************************
+	//* - Reads a profile file: "position value_1 ... value_n" per line in the 1D geometries, "nodeId value_1 ... value_n" in
+	//*   Full_3D. Blank lines and the lines that start with # or // are ignored, and so are the text lines before the first line
+	//*   of data ( titles, printed ), if they have no number in them. Any other line must have all its numbers readable and no value
+	//*   negative. In Full_3D every node with density must have its values; the other nodes are zero unless they are given.
+	//*   Returns how many nodes are not in the file ( zero in the 1D geometries ).
+	//***************************************************************************************************************************
+	int ColdPlasma::Read_Profile_File( const std::string& FileName, const std::string& What, int NumColumns, Vector<double>& Grid, Vector<double>& Values )
+	{
+		std::ifstream File( FileName );
+
+		if( !File.is_open() )
+		{
+			Send_Error_Msg_Str( "Error opening " + What + " profile file " + FileName, "Please, check file path." );
+		}
+
+		const bool Is_1D = ( mGeometryExtType < 2 );
+
+		std::vector<char> Given;   // Full_3D: nodes found in the file
+
+		if( !Is_1D )
+		{
+			Given.assign( mNe.size(), 0 );
+
+			Values.resize( mNe.size() * NumColumns, 0.0 );
+		}
+
+		std::string line;
+
+		bool Is_Data_Found   = false;
+		bool Is_Species_Line = ( What == "species" );   // The first line with text is the one with the names, already read
+
+		while( std::getline( File, line ) )
+		{
+			if( line.find_first_not_of( " \t\r" ) == std::string::npos || Is_Comment_Line( line ) ) continue;
+
+			// A title: no number in it, and no data before it
+			if( !Is_Data_Found && Is_Title_Line( line ) )
+			{
+				if( !Is_Species_Line ) std::cout << "Cold plasma " << What << " profile file, line taken as a title: " << line << std::endl;
+
+				Is_Species_Line = false;
+
+				continue;
+			}
+
+			Is_Data_Found = true;
+
+			const std::vector<double> Row = Read_Numbers( line, What, FileName );
+
+			if( (int)Row.size() != NumColumns + 1 )
+			{
+				Send_Error_Msg_Str( "Wrong number of columns in " + What + " profile file " + FileName + ": " + line,
+				                    ( Is_1D ? "Expected: position and " : "Expected: nodeId and " ) + std::to_string( NumColumns ) + " value(s)" );
+			}
+
+			for( int k=1; k<=NumColumns; k++ )
+			{
+				if( Row[ k ] < 0.0 ) Send_Error_Msg_Str( "Negative value in " + What + " profile file " + FileName + ": " + line, "Please, check file data." );
+			}
+
+			if( Is_1D )
+			{
+				Grid.push_back( Row[ 0 ] );
+
+				Values.insert( Values.end(), Row.begin() + 1, Row.end() );
+			}
+			else
+			{
+				if( !( ( Row[ 0 ] >= 1.0 ) && ( Row[ 0 ] <= (double)mNe.size() ) && ( Row[ 0 ] == std::floor( Row[ 0 ] ) ) ) )
+				{
+					Send_Error_Msg_Str( "Node index out of range in " + What + " profile file " + FileName + ": " + line, "Please, check file data." );
+				}
+
+				const std::size_t n = (std::size_t)Row[ 0 ] - 1;
+
+				if( Given[ n ] ) Send_Error_Msg_Str( "Repeated node in " + What + " profile file " + FileName + ": " + line, "Please, check file data." );
+
+				Given[ n ] = 1;
+
+				std::copy( Row.begin() + 1, Row.end(), Values.begin() + n * NumColumns );
+			}
+		}
+
+		if( Is_1D )
+		{
+			// Not empty and strictly ascending
+			Check_1D_Grid( Grid, String( FileName.c_str() ) );
+		}
+		else
+		{
+			for( std::size_t n=0; n<Given.size(); n++ )
+			{
+				if( ( mNe[ n ] > 0.0 ) && !Given[ n ] )
+				{
+					Send_Error_Msg_Str( "Node " + std::to_string( n + 1 ) + " has electron density but no value in " + What + " profile file " + FileName,
+					                    "Please, give a value to every node with density." );
+				}
+			}
+		}
+
+		std::cout << "Cold plasma " << What << " profile read from " << FileName << std::endl;
+
+		return (int)std::count( Given.begin(), Given.end(), 0 );
+	}
+
+	//***************************************************************************************************************************
+	//* - True for the lines of a profile file that start with # or //.
+	//***************************************************************************************************************************
+	bool ColdPlasma::Is_Comment_Line( const std::string& FileLine )
+	{
+		const std::size_t pos = FileLine.find_first_not_of( " \t\r" );
+
+		return ( pos != std::string::npos ) && ( ( FileLine[ pos ] == '#' ) || ( FileLine.compare( pos, 2, "//" ) == 0 ) );
+	}
+
+	//***************************************************************************************************************************
+	//* - True for a line of text without any number in it.
+	//***************************************************************************************************************************
+	bool ColdPlasma::Is_Title_Line( const std::string& FileLine )
+	{
+		if( Is_Data_Line( FileLine ) ) return false;
+
+		std::stringstream TextStrm( FileLine );
+
+		std::string word;
+
+		while( TextStrm >> word )
+		{
+			char* End = nullptr;
+
+			std::strtod( word.c_str(), &End );
+
+			if( *End == '\0' ) return false;
+		}
+
+		return true;
+	}
+
+	//***************************************************************************************************************************
+	//* - All the numbers of a line of a profile file. Anything that is not a finite number is an error.
+	//***************************************************************************************************************************
+	std::vector<double> ColdPlasma::Read_Numbers( const std::string& FileLine, const std::string& What, const std::string& FileName )
+	{
+		std::vector<double> Row;
+
+		std::stringstream LineStrm( FileLine );
+
+		std::string word;
+
+		while( LineStrm >> word )
+		{
+			char* End = nullptr;
+
+			const double Number = std::strtod( word.c_str(), &End );
+
+			if( ( *End != '\0' ) || !std::isfinite( Number ) )
+			{
+				Send_Error_Msg_Str( "Unreadable number in " + What + " profile file " + FileName + ": " + FileLine, "Please, check file format." );
+			}
+
+			Row.push_back( Number );
+		}
+
+		return Row;
+	}
+
+	//***************************************************************************************************************************
+	//* - Edge between two nodes, in any order, as one number.
+	//***************************************************************************************************************************
+	unsigned long long ColdPlasma::MidEdge_Key( int NodeIdA, int NodeIdB )
+	{
+		const unsigned long long Lo = (unsigned int)std::min( NodeIdA, NodeIdB );
+		const unsigned long long Hi = (unsigned int)std::max( NodeIdA, NodeIdB );
+
+		return ( Hi << 32 ) | Lo;
+	}
+
+	//***************************************************************************************************************************
+	//* - Plasma in the middle of the edges ( Full_3D, Profile_order 2 ): "nodeA nodeB ne Bx By Bz" per line, then the damping
+	//*   value if there is a damping profile, then the fractions of the species of the species profile, in the order of its file.
+	//*   Comments, blank lines and titles as in Read_Profile_File(). An edge of the plasma volume that is not in the file is an
+	//*   error, but the edges are only known when the elements ask for them ( see Get_PermittivityTensor_OnMidEdge() ).
+	//***************************************************************************************************************************
+	void ColdPlasma::Read_MidEdge_File( const std::string& FileName )
+	{
+		std::ifstream File( FileName );
+
+		if( !File.is_open() )
+		{
+			Send_Error_Msg_Str( "Error opening mid-edge profile file " + FileName, "Please, check file path." );
+		}
+
+		mNumMidEdgeColumns = 4 + ( mIs_Damping_Profile ? 1 : 0 ) + ( mIs_Species_Profile ? mNumProfSpecies : 0 );
+
+		std::string line;
+
+		bool Is_Data_Found = false;
+
+		while( std::getline( File, line ) )
+		{
+			if( line.find_first_not_of( " \t\r" ) == std::string::npos || Is_Comment_Line( line ) ) continue;
+
+			if( !Is_Data_Found && Is_Title_Line( line ) )
+			{
+				std::cout << "Cold plasma mid-edge profile file, line taken as a title: " << line << std::endl;
+
+				continue;
+			}
+
+			Is_Data_Found = true;
+
+			const std::vector<double> Row = Read_Numbers( line, "mid-edge", FileName );
+
+			if( (int)Row.size() != mNumMidEdgeColumns + 2 )
+			{
+				Send_Error_Msg_Str( "Wrong number of columns in mid-edge profile file " + FileName + ": " + line,
+				                    "Expected: nodeA nodeB ne Bx By Bz, and the damping value and the fractions if they are profiles ( " + std::to_string( mNumMidEdgeColumns + 2 ) + " columns )" );
+			}
+
+			for( int k=0; k<2; k++ )
+			{
+				if( !( ( Row[ k ] >= 1.0 ) && ( Row[ k ] <= (double)mNe.size() ) && ( Row[ k ] == std::floor( Row[ k ] ) ) ) )
+				{
+					Send_Error_Msg_Str( "Node index out of range in mid-edge profile file " + FileName + ": " + line, "Please, check file data." );
+				}
+			}
+
+			if( Row[ 0 ] == Row[ 1 ] ) Send_Error_Msg_Str( "Edge with only one node in mid-edge profile file " + FileName + ": " + line, "Please, check file data." );
+
+			// All the values but the B field are densities, damping or fractions
+			for( int k=2; k<(int)Row.size(); k++ )
+			{
+				if( ( Row[ k ] < 0.0 ) && ( ( k < 3 ) || ( k > 5 ) ) ) Send_Error_Msg_Str( "Negative value in mid-edge profile file " + FileName + ": " + line, "Please, check file data." );
+			}
+
+			if( !mMidEdge_Index.emplace( MidEdge_Key( (int)Row[ 0 ], (int)Row[ 1 ] ), mMidEdge_Index.size() ).second )
+			{
+				Send_Error_Msg_Str( "Repeated edge in mid-edge profile file " + FileName + ": " + line, "Please, keep only one line per edge." );
+			}
+
+			mMidEdge_Values.insert( mMidEdge_Values.end(), Row.begin() + 2, Row.end() );
+		}
+
+		if( !Is_Data_Found ) Send_Error_Msg_Str( "No data read from mid-edge profile file " + FileName, "Please, check file format." );
+
+		std::cout << "Cold plasma mid-edge profile read from " << FileName << " ( " << mMidEdge_Index.size() << " edges )" << std::endl;
+
+		// The damping of the edges counts too for the Hermitian storages
+		if( mIs_Damping_Profile ) Check_Matrix_Storage_vs_Damping();
+	}
+
+	//***************************************************************************************************************************
+	//* - Second-order profiles are only used by the second-order edge elements: with the others the line would have no effect.
+	//***************************************************************************************************************************
+	void ColdPlasma::Check_Profile_Order_vs_Elements( bool Is_2eg_Element )
+	{
+		if( ( mProfile_Order == 2 ) && !Is_2eg_Element )
+		{
+			Send_Error_Msg( "Profile_order 2 is only available with second-order edge elements", "Please, select those elements or remove the line Profile_order 2." );
+		}
+	}
+
+	//***************************************************************************************************************************
+	//* - Damping value profile. It replaces the constant damping value, with the meaning that the damping mode gives to that value.
+	//***************************************************************************************************************************
+	void ColdPlasma::Read_Damping_Profile( const std::string& FileName )
+	{
+		const int NotGiven = Read_Profile_File( FileName, "damping", 1, mDamping_Grid, mDamping_Prof );
+
+		// This mode adds the damping also where there is no density, and there a node may be missing from the file
+		if( ( mDamping_mode == 1 ) && ( NotGiven > 0 ) )
+		{
+			std::cout << "Warning: " << NotGiven << " nodes are not in the damping profile file and take zero damping. Background_ctc adds damping "
+			          << "also where there is no density: give a value to every node of the plasma volume." << std::endl;
+		}
+
+		// The storage was not checked when only the constant damping value was known
+		Check_Matrix_Storage_vs_Damping();
+	}
+
+	//***************************************************************************************************************************
+	//* - Species fractions profile. The species that are not in the file keep their constant fraction.
+	//***************************************************************************************************************************
+	void ColdPlasma::Read_Species_Profile( const std::string& FileName )
+	{
+		Read_Profile_File( FileName, "species", mNumProfSpecies, mSpecies_Grid, mSpecies_Prof );
+
+		// Largest departure from quasi-neutrality, over the positions of the file or the nodes with density.
+		// Only a warning, as for the constant fractions ( see Set_Species_Table() ).
+		double ConstantCharge = 0.0;
+
+		for( int s=1; s<mNumSpecies; s++ )
+		{
+			bool Is_In_Profile = false;
+
+			for( int k=0; k<mNumProfSpecies; k++ ) Is_In_Profile = Is_In_Profile || ( mProfSp_Index[ k ] == s );
+
+			if( !Is_In_Profile ) ConstantCharge += mSp_Q[ s ] / PhysConst::Qe * mSp_Ratio[ s ];
+		}
+
+		double Worst = 1.0;
+
+		for( std::size_t n=0; n<mSpecies_Prof.size() / mNumProfSpecies; n++ )
+		{
+			if( ( mGeometryExtType == 2 ) && !( mNe[ n ] > 0.0 ) ) continue;
+
+			double Charge = ConstantCharge;
+
+			for( int k=0; k<mNumProfSpecies; k++ ) Charge += mSp_Q[ mProfSp_Index[ k ] ] / PhysConst::Qe * mSpecies_Prof[ n * mNumProfSpecies + k ];
+
+			if( std::abs( Charge - 1.0 ) > std::abs( Worst - 1.0 ) ) Worst = Charge;
+		}
+
+		if( std::abs( Worst - 1.0 ) > 1.0e-3 )
+		{
+			std::cout << "Warning: cold plasma species profile is not quasi-neutral, farthest sum( Z_i n_i ) / n_e = " << Worst << std::endl;
+		}
+	}
+
+	//***************************************************************************************************************************
+	//* - Linear interpolation of a 1D profile, clamped to its ends. Written so that a constant profile returns the constant exactly.
+	//***************************************************************************************************************************
+	void ColdPlasma::Interpolate_Profile_1D( Vector<double>& Grid, Vector<double>& Values, int NumColumns, double incR, double* Result )
+	{
+		Vector<int> index = Get_Indexes_In_Grid( Grid, incR );
+
+		double alpha = 0.0;
+
+		if( index[ 0 ] != index[ 1 ] )
+		{
+			alpha = ( incR - Grid[ index[ 0 ] ] ) / ( Grid[ index[ 1 ] ] - Grid[ index[ 0 ] ] );
+		}
+
+		for( int k=0; k<NumColumns; k++ )
+		{
+			const double V0 = Values[ index[ 0 ] * NumColumns + k ];
+			const double V1 = Values[ index[ 1 ] * NumColumns + k ];
+
+			Result[ k ] = V0 + alpha * ( V1 - V0 );
+		}
+	}
+
+	//***************************************************************************************************************************
+	//* - Damping value on pNode: the constant, or the damping profile.
+	//***************************************************************************************************************************
+	double ColdPlasma::Get_Damping_OnNode( Node::Pointer pNode )
+	{
+		if( !mIs_Damping_Profile ) return mDamping_value;
+
+		double Damping = 0.0;
+
+		if( mGeometryExtType < 2 )
+		{
+			Interpolate_Profile_1D( mDamping_Grid, mDamping_Prof, 1, Node_XYZ_to_incR( pNode, mPoloidalCurv_ne ), &Damping );
+		}
+		else
+		{
+			const int indxp = pNode->Id() - 1;
+
+			if( ( indxp >= 0 ) && ( indxp < (int)mDamping_Prof.size() ) ) Damping = mDamping_Prof[ indxp ];
+		}
+
+		return Damping;
+	}
+
+	//***************************************************************************************************************************
+	//* - Densities relative to ne on pNode, for every species of the table: the constants, or the species profile for the species
+	//*   in it. Ratios has space for mMaxSpecies values. The class is not modified.
+	//***************************************************************************************************************************
+	void ColdPlasma::Get_Species_Ratios_OnNode( double* Ratios, Node::Pointer pNode )
+	{
+		for( int s=0; s<mNumSpecies; s++ ) Ratios[ s ] = mSp_Ratio[ s ];
+
+		if( !mIs_Species_Profile ) return;
+
+		double Fractions[ mMaxSpecies ] = {};
+
+		if( mGeometryExtType < 2 )
+		{
+			Interpolate_Profile_1D( mSpecies_Grid, mSpecies_Prof, mNumProfSpecies, Node_XYZ_to_incR( pNode, mPoloidalCurv_ne ), Fractions );
+		}
+		else
+		{
+			const int indxp = pNode->Id() - 1;
+
+			if( ( indxp >= 0 ) && ( (std::size_t)indxp < mSpecies_Prof.size() / mNumProfSpecies ) )
+			{
+				for( int k=0; k<mNumProfSpecies; k++ ) Fractions[ k ] = mSpecies_Prof[ (std::size_t)indxp * mNumProfSpecies + k ];
+			}
+		}
+
+		for( int k=0; k<mNumProfSpecies; k++ ) Ratios[ mProfSp_Index[ k ] ] = Fractions[ k ];
+	}
+
+	//***************************************************************************************************************************
+	//* - Full_3D: damping and species profiles on a node added by the second-order nodal elements, from the vertices' values.
+	//*   The sum starts from the first value so that a constant profile stays exactly constant.
+	//***************************************************************************************************************************
+	void ColdPlasma::Interpolate_Profiles_HONode( int HONodeId, const int* NodesId, const double* Weights, int NumNodes )
+	{
+		for( int p=0; p<2; p++ )
+		{
+			const bool      Is_On      = ( p == 0 ) ? mIs_Damping_Profile : mIs_Species_Profile;
+			const int       NumColumns = ( p == 0 ) ? 1                   : mNumProfSpecies;
+			Vector<double>& Values     = ( p == 0 ) ? mDamping_Prof       : mSpecies_Prof;
+
+			if( !Is_On ) continue;
+
+			for( int k=0; k<NumColumns; k++ )
+			{
+				const double V0 = Values[ (std::size_t)( NodesId[ 0 ] - 1 ) * NumColumns + k ];
+
+				double V = V0;
+
+				for( int i=1; i<NumNodes; i++ ) V += Weights[ i ] * ( Values[ (std::size_t)( NodesId[ i ] - 1 ) * NumColumns + k ] - V0 );
+
+				Values[ (std::size_t)( HONodeId - 1 ) * NumColumns + k ] = V;
+			}
+		}
+	}
+
+	//***************************************************************************************************************************
+	//* - Full_3D: damping and species profiles on the nodes added by the second-order nodal elements, with the weights that
+	//*   Linear_Profile_Interpolate() gives to the density and the B field.
+	//***************************************************************************************************************************
+	void ColdPlasma::Interpolate_Profiles_HONodes( Vector<int>& HONodesId )
+	{
+		if( ( mGeometryExtType != 2 ) || !( mIs_Damping_Profile || mIs_Species_Profile ) ) return;
+
+		// 2nd order elements: one node in the middle of each edge
+		if( HONodesId.size() == 10 )
+		{
+			const int    Edges[ 6 ][ 2 ] = { { 0, 1 }, { 1, 2 }, { 2, 0 }, { 0, 3 }, { 1, 3 }, { 2, 3 } };
+			const double Weights[ 2 ]    = { 0.5, 0.5 };
+
+			for( int e=0; e<6; e++ )
+			{
+				const int Ids[ 2 ] = { HONodesId[ Edges[ e ][ 0 ] ], HONodesId[ Edges[ e ][ 1 ] ] };
+
+				Interpolate_Profiles_HONode( HONodesId[ 4 + e ], Ids, Weights, 2 );
+			}
+		}
+		// 3sb elements: three nodes inside each face, each one closer to one vertex. The 17th node, inside the volume, gets no
+		// value, as it gets no density in Linear_Profile_Interpolate(): the element takes the tensor at its four vertices.
+		else if( HONodesId.size() == 17 )
+		{
+			const int Faces[ 4 ][ 3 ] = { { 0, 1, 2 }, { 0, 1, 3 }, { 1, 2, 3 }, { 0, 2, 3 } };
+
+			for( int f=0; f<4; f++ )
+			{
+				const int Ids[ 3 ] = { HONodesId[ Faces[ f ][ 0 ] ], HONodesId[ Faces[ f ][ 1 ] ], HONodesId[ Faces[ f ][ 2 ] ] };
+
+				for( int v=0; v<3; v++ )
+				{
+					const double Weights[ 3 ] = { ( v == 0 ) ? 0.50 : 0.25, ( v == 1 ) ? 0.50 : 0.25, ( v == 2 ) ? 0.50 : 0.25 };
+
+					Interpolate_Profiles_HONode( HONodesId[ 4 + 3 * f + v ], Ids, Weights, 3 );
+				}
+			}
+		}
+	}
+
+	//***************************************************************************************************************************
 	//* - Resize 3D vectors plasma profiles.
 	//***************************************************************************************************************************
 	void ColdPlasma::Resize_Profile_3D_Vectors( unsigned int NewSize )
@@ -230,6 +870,13 @@ namespace Kratos
 		mBx.resize( NewSize, 0.0 );
 		mBy.resize( NewSize, 0.0 );
 		mBz.resize( NewSize, 0.0 );
+
+		// In the 1D geometries the damping and species profiles are functions of the position, not of the node
+		if( mGeometryExtType == 2 )
+		{
+			if( mIs_Damping_Profile ) mDamping_Prof.resize( NewSize, 0.0 );
+			if( mIs_Species_Profile ) mSpecies_Prof.resize( (std::size_t)NewSize * mNumProfSpecies, 0.0 );
+		}
 
 		if( mGeometryExtType == 3 ) 
 		{
@@ -712,7 +1359,7 @@ namespace Kratos
 	{
 		Get_eDensity_Bext_OnNode( eDensity, Bext, pNode ); 
 
-        SDPRL = Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, wFreq );
+        SDPRL = Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, pNode, wFreq );
 	}
 
     //***************************************************************************************************************************
@@ -724,7 +1371,7 @@ namespace Kratos
 
 		Get_eDensity_Bext_OnNode( eDensity, Bext, pNode ); 
 
-        SDPRL = Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, wFreq );
+        SDPRL = Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, pNode, wFreq );
     }
 
 	//***************************************************************************************************************************
@@ -738,13 +1385,26 @@ namespace Kratos
 
 		Get_eDensity_Bext_OnNode( eDensity, Bext, pNode ); 
 
-        return Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, wFreq );
+        return Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, pNode, wFreq );
 	}
 
 	//***************************************************************************************************************************
 	//* - [ S, D, P, R, L ] components of the permittivity tensor.
 	//***************************************************************************************************************************
-    ColdPlasma::ComplexVector ColdPlasma::Calculate_PlasmaPermittivity_SDPRL( double eDensity, Vector<double>& Bext, double wFreq )
+    ColdPlasma::ComplexVector ColdPlasma::Calculate_PlasmaPermittivity_SDPRL( double eDensity, Vector<double>& Bext, Node::Pointer pNode, double wFreq )
+	{
+		// Damping value and densities relative to ne on this node ( constants, or profiles in space )
+		double Sp_Ratio[ mMaxSpecies ];
+
+		Get_Species_Ratios_OnNode( Sp_Ratio, pNode );
+
+		return Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, Get_Damping_OnNode( pNode ), Sp_Ratio, wFreq );
+	}
+
+	//***************************************************************************************************************************
+	//* - The same from the values of the plasma. Sp_Ratio: densities relative to ne, for every species of the table.
+	//***************************************************************************************************************************
+    ColdPlasma::ComplexVector ColdPlasma::Calculate_PlasmaPermittivity_SDPRL( double eDensity, Vector<double>& Bext, double Damping, const double* Sp_Ratio, double wFreq )
 	{
 		// Stix cold plasma dielectric tensor ( time convention exp(-i*w*t) ):
 		//
@@ -770,7 +1430,7 @@ namespace Kratos
 		{
 			const double Qs = mSp_Q[ s ];
 			const double Ms = mSp_M[ s ];
-			const double Ns = eDensity * mSp_Ratio[ s ];
+			const double Ns = eDensity * Sp_Ratio[ s ];
 
 			if( Ns == 0.0 ) continue;
 
@@ -783,7 +1443,7 @@ namespace Kratos
 
 			if( ( mDamping_mode == 3 ) || ( ( mDamping_mode == 4 ) && ( s == 0 ) ) )
 			{
-				W_col = std::complex<double>( Wf, mDamping_value );
+				W_col = std::complex<double>( Wf, Damping );
 			}
 
 			const std::complex<double> den_R = Wf * ( W_col + Omega_s );
@@ -803,17 +1463,17 @@ namespace Kratos
 		// Adding damping in 'Background_const' damping mode
 		if( mDamping_mode == 1 )
 		{
-		    R += cUnit * mDamping_value;
-		    L += cUnit * mDamping_value;
-		    P += cUnit * mDamping_value;
+		    R += cUnit * Damping;
+		    L += cUnit * Damping;
+		    P += cUnit * Damping;
 		}
 
 		// Adding damping in 'Background_denst' damping mode
 		if( ( mDamping_mode == 2 ) && ( eDensity > 0.0 ) )
 		{
-	        R += cUnit * mDamping_value;
-	        L += cUnit * mDamping_value;
-	        P += cUnit * mDamping_value;
+	        R += cUnit * Damping;
+	        L += cUnit * Damping;
+	        P += cUnit * Damping;
 		}
 
 		// Components S, D and P of the plasma permittivity tensor (Stix notation)
@@ -877,7 +1537,19 @@ namespace Kratos
 
 			ChargeNeutrality += Table[ s ].ChargeState * Table[ s ].Ratio;
 
-			if( Table[ s ].Ratio == 0.0 ) continue;
+			// A species of the species profile is kept in the table even if its constant fraction is zero
+			bool Is_In_Profile = false;
+
+			for( int k=0; k<mNumProfSpecies; k++ )
+			{
+				if( mProfSp_Table[ k ] != s ) continue;
+
+				Is_In_Profile = true;
+
+				mProfSp_Index[ k ] = mNumSpecies;
+			}
+
+			if( ( Table[ s ].Ratio == 0.0 ) && !Is_In_Profile ) continue;
 
 			mSp_Q    [ mNumSpecies ] = Table[ s ].ChargeState * Qe;
 			mSp_M    [ mNumSpecies ] = IonMass( Table[ s ].AtomicMass_u, Table[ s ].ChargeState );
@@ -886,7 +1558,8 @@ namespace Kratos
 		}
 
 		// Quasi-neutrality check ( sum Z_i n_i / n_e should be 1 ). Only a warning: some studies use non-neutral mixtures.
-		if( std::abs( ChargeNeutrality - 1.0 ) > 1.0e-3 )
+		// With a species profile the check is made after reading it ( see Read_Species_Profile() ).
+		if( !mIs_Species_Profile && ( std::abs( ChargeNeutrality - 1.0 ) > 1.0e-3 ) )
 		{
 			std::cout << "Warning: cold plasma species are not quasi-neutral, sum( Z_i n_i ) / n_e = " << ChargeNeutrality << std::endl;
 		}
@@ -900,7 +1573,17 @@ namespace Kratos
 	void ColdPlasma::Check_Matrix_Storage_vs_Damping()
 	{
 		const bool HermitianStorage = ( mMatrixStorageFormat == 1 ) || ( mMatrixStorageFormat == 2 );
-		const bool DampingOn        = ( mDamping_mode != 0 ) && ( mDamping_value != 0.0 );
+
+		bool DampingOn = ( mDamping_value != 0.0 );
+
+		if( mIs_Damping_Profile )
+		{
+			DampingOn = std::any_of( mDamping_Prof.begin(), mDamping_Prof.end(), []( double v ) { return v != 0.0; } );
+
+			for( std::size_t n=0; n<mMidEdge_Index.size(); n++ ) DampingOn = DampingOn || ( mMidEdge_Values[ n * mNumMidEdgeColumns + 4 ] != 0.0 );
+		}
+
+		DampingOn = DampingOn && ( mDamping_mode != 0 );
 
 		if( HermitianStorage && DampingOn )
 		{
@@ -1025,17 +1708,8 @@ namespace Kratos
 	//***************************************************************************************************************************
 	void ColdPlasma::Get_PermittivityTensor_OnNode( Matrix<std::complex<double> >& TEn, Node::Pointer pNode, double wFreq )
 	{
-		// Permittivity tensor in a node
-		TEn.Resize( 3, 3 );
-
-		// Relative permittivity tensor in b = B/|B| coordinates
-		Matrix<std::complex<double> > K( 3, 3 );
-
 		// Bext on node
 		Vector<double> Bext = Get_Bext_OnNode( pNode );
-
-		// Constants
-        double eo = PhysConst::Eps0;
 
 		// Get K relative in b = B/|B| coordinates
 		if( mGeometryExtType == 3 )
@@ -1047,7 +1721,9 @@ namespace Kratos
 		        Send_Error_Msg( "Node without imported K tensor", "Please, check Tensor_K_CPGE.bin and the 3D density file." );
 		    }
 
-		    K = mImp_K_Tensor[ indxp ];
+		    Matrix<std::complex<double> > K = mImp_K_Tensor[ indxp ];
+
+		    Rotate_K_to_XYZ( TEn, K, Bext );
 		}
 		else
 		{
@@ -1055,19 +1731,92 @@ namespace Kratos
 
 		    ColdPlasma::ComplexVector SDPRL;
 
-            SDPRL = Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, wFreq );
-			
-			std::complex<double> S = SDPRL[ 0 ];
-			std::complex<double> D = SDPRL[ 1 ];
-			std::complex<double> P = SDPRL[ 2 ];
+            SDPRL = Calculate_PlasmaPermittivity_SDPRL( eDensity, Bext, pNode, wFreq );
 
-			std::complex<double> cZero( 0.0, 0.0 );
-			std::complex<double> cUnit( 0.0, 1.0 );
-
-		    K[ 0 ][ 0 ] = S        ; K[ 0 ][ 1 ] =-cUnit * D; K[ 0 ][ 2 ] = cZero;
-			K[ 1 ][ 0 ] = cUnit * D; K[ 1 ][ 1 ] = S        ; K[ 1 ][ 2 ] = cZero;
-			K[ 2 ][ 0 ] = cZero    ; K[ 2 ][ 1 ] = cZero    ; K[ 2 ][ 2 ] = P    ;
+		    Rotate_SDPRL_to_XYZ( TEn, SDPRL, Bext );
 	    }
+	}
+
+	//***************************************************************************************************************************
+	//* - Permittivity tensor in the middle of the edge between two vertices, for Profile_order 2. In the 1D geometries the 1D
+	//*   profiles are evaluated at the middle point ( the elements have straight edges ). In Full_3D the values are those of the
+	//*   mid-edge file. Called from several threads: the class is not modified.
+	//***************************************************************************************************************************
+	void ColdPlasma::Get_PermittivityTensor_OnMidEdge( Matrix<std::complex<double> >& TEn, Node::Pointer pNodeA, Node::Pointer pNodeB, double wFreq )
+	{
+		if( mGeometryExtType < 2 )
+		{
+			Node::Pointer pMiddle( new Node( 0, 0.5 * ( pNodeA->X() + pNodeB->X() ), 0.5 * ( pNodeA->Y() + pNodeB->Y() ), 0.5 * ( pNodeA->Z() + pNodeB->Z() ) ) );
+
+			Get_PermittivityTensor_OnNode( TEn, pMiddle, wFreq );
+
+			return;
+		}
+
+		const std::unordered_map<unsigned long long, std::size_t>::const_iterator it = mMidEdge_Index.find( MidEdge_Key( pNodeA->Id(), pNodeB->Id() ) );
+
+		if( it == mMidEdge_Index.end() )
+		{
+			Send_Error_Msg_Str( "Edge between nodes " + std::to_string( pNodeA->Id() ) + " and " + std::to_string( pNodeB->Id() ) + " is not in the mid-edge profile file",
+			                    "Please, give every edge of the plasma volume." );
+		}
+
+		const double* Values = &mMidEdge_Values[ it->second * mNumMidEdgeColumns ];
+
+		Vector<double> Bext( 3 );
+
+		Bext[ 0 ] = Values[ 1 ];
+		Bext[ 1 ] = Values[ 2 ];
+		Bext[ 2 ] = Values[ 3 ];
+
+		const double  Damping   = mIs_Damping_Profile ? Values[ 4 ] : mDamping_value;
+		const double* Fractions = Values + ( mIs_Damping_Profile ? 5 : 4 );
+
+		double Sp_Ratio[ mMaxSpecies ];
+
+		for( int s=0; s<mNumSpecies; s++ ) Sp_Ratio[ s ] = mSp_Ratio[ s ];
+
+		if( mIs_Species_Profile )
+		{
+			for( int k=0; k<mNumProfSpecies; k++ ) Sp_Ratio[ mProfSp_Index[ k ] ] = Fractions[ k ];
+		}
+
+		ColdPlasma::ComplexVector SDPRL = Calculate_PlasmaPermittivity_SDPRL( Values[ 0 ], Bext, Damping, Sp_Ratio, wFreq );
+
+		Rotate_SDPRL_to_XYZ( TEn, SDPRL, Bext );
+	}
+
+	//***************************************************************************************************************************
+	//* - Permittivity tensor in cartesian coordinates from its [ S, D, P, R, L ] components.
+	//***************************************************************************************************************************
+	void ColdPlasma::Rotate_SDPRL_to_XYZ( Matrix<std::complex<double> >& TEn, ComplexVector& SDPRL, Vector<double>& Bext )
+	{
+		// Relative permittivity tensor in b = B/|B| coordinates
+		Matrix<std::complex<double> > K( 3, 3 );
+
+		std::complex<double> S = SDPRL[ 0 ];
+		std::complex<double> D = SDPRL[ 1 ];
+		std::complex<double> P = SDPRL[ 2 ];
+
+		std::complex<double> cZero( 0.0, 0.0 );
+		std::complex<double> cUnit( 0.0, 1.0 );
+
+		K[ 0 ][ 0 ] = S        ; K[ 0 ][ 1 ] =-cUnit * D; K[ 0 ][ 2 ] = cZero;
+		K[ 1 ][ 0 ] = cUnit * D; K[ 1 ][ 1 ] = S        ; K[ 1 ][ 2 ] = cZero;
+		K[ 2 ][ 0 ] = cZero    ; K[ 2 ][ 1 ] = cZero    ; K[ 2 ][ 2 ] = P    ;
+
+		Rotate_K_to_XYZ( TEn, K, Bext );
+	}
+
+	//***************************************************************************************************************************
+	//* - Permittivity tensor in cartesian coordinates from the relative tensor K in b = B/|B| coordinates ( K is changed ).
+	//***************************************************************************************************************************
+	void ColdPlasma::Rotate_K_to_XYZ( Matrix<std::complex<double> >& TEn, Matrix<std::complex<double> >& K, Vector<double>& Bext )
+	{
+		TEn.Resize( 3, 3 );
+
+		// Constants
+        double eo = PhysConst::Eps0;
 
 		// K absolute
 		K *= eo;
@@ -1390,6 +2139,9 @@ namespace Kratos
 	//***************************************************************************************************************************
 	void ColdPlasma::Linear_Profile_Interpolate( Vector<int> HONodesId )
 	{
+		// Damping and species profiles, if there are any
+		Interpolate_Profiles_HONodes( HONodesId );
+
 		// Interpolate plasma profile to 2nd order middle nodes
 		if( HONodesId.size() == 10 )
 		{

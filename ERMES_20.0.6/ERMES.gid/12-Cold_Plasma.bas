@@ -94,5 +94,12 @@
 4
 *endif
 *MatProp(Damping__value)
+*##########  Optional profiles in space  #######################################
+*if(strcmp(MatProp(Damping_profile_path),"None")!=0)
+Damping_profile *MatProp(Damping_profile_path)
+*endif
+*if(strcmp(MatProp(Species_profile_path),"None")!=0)
+Species_profile *MatProp(Species_profile_path)
+*endif
 *endif
 *end materials

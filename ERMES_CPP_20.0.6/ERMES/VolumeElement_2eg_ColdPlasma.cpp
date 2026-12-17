@@ -958,6 +958,40 @@ namespace Kratos
         // Number of Gauss points
         int numGaussPoints = N[ 0 ].size();
 
+        // Basis functions of the permittivity tensor: linear, from the vertices
+        Matrix<double>  N_2nd;
+        Matrix<double>* pN = &N;
+
+        // Line "Profile_order 2" of the plasma data file: second order, from the vertices and the middle of the edges
+        if( !mIs_IHL && mpColdPlasma->Is_Second_Order_Profile() )
+        {
+            // Edges in the order of Lagrange3D_Ni_2nd()
+            const int Edges[ 6 ][ 2 ] = { { 0, 1 }, { 1, 2 }, { 2, 0 }, { 0, 3 }, { 1, 3 }, { 2, 3 } };
+
+            double wf = (*mProperties)( FREQUENCY );
+
+            TEn.resize( 10 );
+
+            for( int e=0; e<6; e++ )
+            {
+                mpColdPlasma->Get_PermittivityTensor_OnMidEdge( TEn[ 4 + e ], mNodes[ Edges[ e ][ 0 ] ], mNodes[ Edges[ e ][ 1 ] ], wf );
+            }
+
+            // The linear basis functions of the vertices 1, 2 and 3 are the local coordinates of the points
+            Vector<double> cX( numGaussPoints ), cY( numGaussPoints ), cZ( numGaussPoints );
+
+            for( int gp=0; gp<numGaussPoints; gp++ )
+            {
+                cX[ gp ] = N[ 1 ][ gp ];
+                cY[ gp ] = N[ 2 ][ gp ];
+                cZ[ gp ] = N[ 3 ][ gp ];
+            }
+
+            Lagrange3D_Ni_2nd( N_2nd, cX, cY, cZ );
+
+            pN = &N_2nd;
+        }
+
         // Initializing vector of 3x3 permittivity tensors 
         TEgp.resize( numGaussPoints );
 
@@ -972,7 +1006,7 @@ namespace Kratos
                 {
                     for( int i=0; i<TEn.size(); i++ ) 
                     {
-                        TEgp[ gp ][ ki ][ kj ] += TEn[ i ][ ki ][ kj ] * N[ i ][ gp ];
+                        TEgp[ gp ][ ki ][ kj ] += TEn[ i ][ ki ][ kj ] * (*pN)[ i ][ gp ];
                     }
                 }
             }

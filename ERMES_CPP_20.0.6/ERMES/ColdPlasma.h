@@ -7,6 +7,8 @@
 #include "../includes/vector.h"
 #include <memory>
 #include <iostream>
+#include <string>
+#include <unordered_map>
 
 namespace Kratos
 {
@@ -107,6 +109,17 @@ namespace Kratos
         }
 
 	  	void Load_Data( String data_file_name );
+
+        // True if the plasma tensor is also wanted at the middle of the edges ( line "Profile_order 2" )
+        bool Is_Second_Order_Profile()
+        {
+            return ( mProfile_Order == 2 );
+        }
+
+        // Second-order profiles are only used by the second-order edge elements
+        void Check_Profile_Order_vs_Elements( bool Is_2eg_Element );
+
+	  	void Get_PermittivityTensor_OnMidEdge( Matrix<std::complex<double> >& TEn, Node::Pointer pNodeA, Node::Pointer pNodeB, double wFreq );
 
         void Resize_Profile_3D_Vectors( unsigned int NewSize );
 
@@ -230,6 +243,32 @@ namespace Kratos
         double mSp_M    [ mMaxSpecies ] = {};
         double mSp_Ratio[ mMaxSpecies ] = {};
 
+        // Optional profiles in space of the damping value and of the species densities relative to ne, read from the
+        // files named in the lines "Damping_profile <path>" and "Species_profile <path>" at the end of the plasma data
+        // file. Without those lines the constants above are used. In the 1D geometries each profile has its own grid,
+        // with positions measured as the density's are; in Full_3D the index is the node Id - 1.
+        bool           mIs_Damping_Profile = false;
+        bool           mIs_Species_Profile = false;
+        Vector<double> mDamping_Grid;                       // 1D positions of the damping profile
+        Vector<double> mDamping_Prof;                       // Damping value per position / node
+        Vector<double> mSpecies_Grid;                       // 1D positions of the species profile
+        Vector<double> mSpecies_Prof;                       // mNumProfSpecies fractions per position / node
+        int            mNumProfSpecies = 0;                 // Number of species named in the species profile
+        int            mProfSp_Table[ mMaxSpecies ] = {};   // Their indexes ( 1 .. 14 ) in the list of Set_Species_Table()
+        int            mProfSp_Index[ mMaxSpecies ] = {};   // Their indexes in mSp_Q, mSp_M, mSp_Ratio
+
+        // Order of the interpolation of the plasma tensor inside the second-order edge elements ( line "Profile_order" ):
+        // 1 = linear, from the vertices
+        // 2 = second order, from the vertices and the middle of the edges
+        int            mProfile_Order = 1;
+
+        // Full_3D with mProfile_Order = 2: plasma in the middle of the edges, from the file of the line "Midedge_profile <path>".
+        // Values of an edge: ne, Bx, By, Bz, damping ( if it is a profile ), fractions ( of the species in the species profile ).
+        // They are not kept with the nodes' values: the Ids after the last node of the mesh belong to the high-order nodes.
+        int                                                 mNumMidEdgeColumns = 0;
+        Vector<double>                                      mMidEdge_Values;
+        std::unordered_map<unsigned long long, std::size_t> mMidEdge_Index;
+
 	    // Private functions:
 	    void Set_Tokamak_ntb();
 
@@ -239,6 +278,35 @@ namespace Kratos
 
         void Check_Matrix_Storage_vs_Damping();
 
+        // Optional profiles of the damping value and of the species fractions
+        void Read_Profile_Paths( std::istream& rStream, std::string& DampingFile, std::string& SpeciesFile, std::string& MidEdgeFile );
+
+        void Read_Species_Header( const std::string& FileName );
+
+        int  Read_Profile_File( const std::string& FileName, const std::string& What, int NumColumns, Vector<double>& Grid, Vector<double>& Values );
+
+        bool Is_Comment_Line( const std::string& FileLine );
+
+        bool Is_Title_Line( const std::string& FileLine );
+
+        std::vector<double> Read_Numbers( const std::string& FileLine, const std::string& What, const std::string& FileName );
+
+        void Read_MidEdge_File( const std::string& FileName );
+
+        unsigned long long MidEdge_Key( int NodeIdA, int NodeIdB );
+
+        void Read_Damping_Profile( const std::string& FileName );
+        void Read_Species_Profile( const std::string& FileName );
+
+        void Interpolate_Profile_1D( Vector<double>& Grid, Vector<double>& Values, int NumColumns, double incR, double* Result );
+
+        void Interpolate_Profiles_HONode( int HONodeId, const int* NodesId, const double* Weights, int NumNodes );
+
+        void Interpolate_Profiles_HONodes( Vector<int>& HONodesId );
+
+        double Get_Damping_OnNode( Node::Pointer pNode );
+
+        void Get_Species_Ratios_OnNode( double* Ratios, Node::Pointer pNode );
 
         void Check_Imported_Tensor_vs_Storage();
 
@@ -284,7 +352,13 @@ namespace Kratos
 
         Vector<double> Get_Bext_1D( double incR, Vector<int>& index, Node::Pointer pNode );
 
-        ComplexVector Calculate_PlasmaPermittivity_SDPRL( double eDensity, Vector<double>& Bext, double wFreq );
+        ComplexVector Calculate_PlasmaPermittivity_SDPRL( double eDensity, Vector<double>& Bext, Node::Pointer pNode, double wFreq );
+
+        ComplexVector Calculate_PlasmaPermittivity_SDPRL( double eDensity, Vector<double>& Bext, double Damping, const double* Sp_Ratio, double wFreq );
+
+        void Rotate_SDPRL_to_XYZ( Matrix<std::complex<double> >& TEn, ComplexVector& SDPRL, Vector<double>& Bext );
+
+        void Rotate_K_to_XYZ( Matrix<std::complex<double> >& TEn, Matrix<std::complex<double> >& K, Vector<double>& Bext );
 	};
 }
 

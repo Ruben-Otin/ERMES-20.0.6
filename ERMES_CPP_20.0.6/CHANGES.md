@@ -1,5 +1,47 @@
 # ERMES 20.0.6 — changes with respect to ERMES 20.0.5
 
+## 0. After the release: damping and species profiles, and a second-order plasma, in the cold plasma (`ERMES/ColdPlasma.cpp/.h`, `ERMES/VolumeElement_2eg_ColdPlasma.cpp`, `sources/modeler.cpp`, GiD `ERMES.mat`, `12-Cold_Plasma.bas`)
+- The damping value ( in modes ComplexFreq_all and ComplexFreq_ele, the collision frequency nu in w + i*nu ) and the ion
+  densities relative to ne can vary in space. Two optional lines at the end of the plasma data file ( `<problem>-12.dat`,
+  after the damping value ), or the GiD fields `Damping_profile_path` and `Species_profile_path`:
+  `Damping_profile <path>` and `Species_profile <path>`.
+- Damping file: `position value` per line in Flat_1D and Curved, `nodeId value` in Full_3D. Species file: a first line
+  `Species H1_1+ H2_1+ ...`, then `position f1 f2 ...` or `nodeId f1 f2 ...`. Positions are measured as the density's are, on
+  a grid of their own; between positions the profile is linear, and outside them it keeps the end values. Species that are not in
+  the file keep their constant fraction. In Full_3D every node with density must have a value;
+  nodes without density that are not in the file take zero. In the damping mode Background_ctc, which adds damping without density too,
+  a warning gives their number ( nodes of the mesh outside the plasma volume are counted too ). Give a value to every node of the plasma volume if second-order nodal elements have plasma contacts:
+  the nodes they add at the plasma's edge take the mean of the vertices, zeros included.
+- Lines that start with `#` or `//` are comments. Other text is accepted only before the first line of data and without numbers in
+  it ( a title ); anywhere else it is an error, so a mistyped position stops ERMES. Each title line is printed: a first line of data in
+  which no number is readable ( `O.0 1.0D9` ) passes for a title too. A second `Species` line in a species file is an error.
+- **An earlier ERMES stops reading before these lines, so it ignores them without any message.** This version prints a line
+  `Cold plasma ... profile read from ...` for each profile.
+- A damping profile switches a Hermitian matrix storage to Full_matrix, as a damping value does. Profiles are not accepted with an
+  imported tensor, nor a damping profile with No_damping.
+- Without these lines the results do not change, except for one kind of file: text after the damping value, up to the next line
+  that starts with a number, was ignored before and is now an error ( so `0 # no damping` stops ERMES ). An unreadable damping value
+  is also an error now.
+- A GiD project saved before this change has no values for the two new fields. What GiD then writes has not been tested.
+- **Second-order plasma in the second-order edge elements.** All plasma elements take the permittivity tensor at their four vertices and
+  make it linear in between, so on a curved density profile the phase of a reflected wave has an error that falls only as h^2. With the
+  optional line `Profile_order 2` in the plasma data file, the second-order edge elements also take it at the middle of their six edges and
+  interpolate it to second order. `Profile_order 1`, or no line, is what ERMES did before. With any other element, or an imported
+  tensor, `Profile_order 2` is an error. There is no GiD field for it.
+- In Flat_1D and Curved the values at the middle of the edges come from the 1D files, nothing else is needed. The 1D files are linear between
+  their positions, so they must be finer than the mesh.
+- In Full_3D the files only have values at the nodes, so the line `Midedge_profile <path>` must name a file with one row per
+  edge of the plasma volume: `nodeA nodeB ne Bx By Bz`, then the damping value if there is a damping profile, then the fractions if there is a
+  species profile, in the order of its `Species` line. The order of the two nodes does not matter. An edge that is missing stops ERMES.
+- Not changed by `Profile_order 2`: the far-field elements ( their wave number stays linear between the vertices ) and the plasma values
+  printed at the nodes. A second-order interpolation can pass outside the values it goes through ( for example a small negative density close to
+  a resonance or a kink of the profile ).
+- **The gain needs a profile that is smooth inside each element.** If the density has a kink inside an element ( a plasma edge where its
+  gradient starts abruptly ), the error falls only as h^2 again, and can be slightly larger than with `Profile_order 1`. ERMES gives no
+  message. Put the kinks on faces of the mesh.
+- The mid-edge file is not compared with the nodes' values: a file in other units, or from another profile on the same mesh, is accepted.
+- The quasi-neutrality warning of the species profile does not look at the mid-edge file.
+
 ## 1. New "Build_B" solving mode
 - `sources/kernel.cpp`, `includes/kernel.h`: new `Kernel::Build_B_Vector()`, called from `Build_Linear_System()`
   when `Build_B_Mode` is selected. It reads only the files that can contribute to the B vector ( `-5.dat` J

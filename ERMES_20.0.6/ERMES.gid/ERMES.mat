@@ -204,6 +204,12 @@ HELP: Available damping modes:\n \n- 'No_damping': no damping is applied to the 
 QUESTION: Damping__value
 VALUE: 0.0
 HELP: Damping value. \nIt has a different meaning depending on the damping mode selected.
+QUESTION: Damping_profile_path
+VALUE: None
+HELP: File with a damping value that varies in space, or None. It replaces 'Damping__value', with the same meaning and units.\n \nFormat: 'position value' per line in the Flat_1D and Curved geometries ( positions as in the density file ), 'nodeId value' in Full_3D.\nIn Full_3D the nodes that are not in the file take zero damping, and only nodes without density may be missing: with Background_ctc, which adds damping there too, give every node of the plasma volume.\nIt cannot be used with No_damping nor with the Tensor geometry.
+QUESTION: Species_profile_path
+VALUE: None
+HELP: File with species densities relative to ne that vary in space, or None.\n \nFormat: a first line with the names of the species, as in 'Species H1_1+ H2_1+', and then 'position f1 f2' per line in the Flat_1D and Curved geometries ( positions as in the density file ), 'nodeId f1 f2' in Full_3D.\nThe species that are not in the file keep the value given in Species_densities. It cannot be used with the Tensor geometry.
 END MATERIAL
 
 BOOK: RWPort_TE10

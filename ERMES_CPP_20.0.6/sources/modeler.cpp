@@ -9232,6 +9232,8 @@ namespace Kratos
 		mpColdPlasma = ColdPlasma::Pointer( new ColdPlasma( mBaseFileName ) );
 
         mpColdPlasma->Load_Data( plasma_file_name );
+
+        mpColdPlasma->Check_Profile_Order_vs_Elements( mElementOrder == 12 );
 	}
 
 	//**********************************************************************************************************************
