@@ -3059,9 +3059,19 @@ namespace Kratos
         else if( mElementOrder == 11 ) pElement = Element::Pointer( new GenericRobin_1eg_FullWave( pNodes, pProperties ) );
         else if( mElementOrder == 12 ) pElement = Element::Pointer( new GenericRobin_2eg_FullWave( pNodes, pProperties ) );
 
+        // Plasma beam port ( COMPLEX_NEUMANN_FLOW[ 5 ] = 5 ): edge elements only ( the nodal GRCs would ignore it )
+        if( ( (*pProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 5.0 ) && ( mElementOrder != 11 ) && ( mElementOrder != 12 ) )
+        {
+            Send_Error_Msg( "Plasma beam port ( COMPLEX_NEUMANN_FLOW[ 5 ] = 5 ) with nodal elements",
+                            "Please, use edge elements ( 1st or 2nd order ) for the plasma beam port.", 1 );
+        }
+
         // Set element parameters
         pElement->SetPotentials( mPotentials ); 
         pElement->SetFrequency( mProblemFrequency );
+
+        // The GRC's value 5 takes the plasma's tensor at the face ( a no-op for the other values and elements )
+        if( mColdPlasmaMode ) pElement->SetPlasmaModel( mpColdPlasma );
 
         // Get DOFs Id vector
 		Vector<int> EleIdsVector;

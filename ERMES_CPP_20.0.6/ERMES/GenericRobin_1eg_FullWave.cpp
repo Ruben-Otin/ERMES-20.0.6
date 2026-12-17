@@ -72,6 +72,10 @@ namespace Kratos
     //                           it, exactly for both polarisations at any angle of incidence; 3 reflects tan^2(theta/2).
     //                           Edge formulations ( _1eg, _2eg ) only: on the nodal ones 4 runs as 3, with a warning.
     //                           Faces at more than 60 degrees to the beam ( |k.n| < 0.5 ) keep the bare port. )
+    //                         ( = 5: a Gaussian beam launched inside a cold magnetised plasma, with the port matched to the
+    //                           plasma's own modes: T = Y_out( N_m,t ) from the plasma tensor at the face, the source
+    //                           from Scotty's Psi. Cold plasma mode, E-field formulation, edge elements only. Its inputs
+    //                           ( 22 entries of COMPLEX_NEUMANN_FLOW ) are listed in Utils/PlasmaPortElement.h. )
 	// 
     // SINUSOIDAL_SURFACE_CURRENT[ 0 ] = X component of the polarization vector 
     // SINUSOIDAL_SURFACE_CURRENT[ 1 ] = Y component of the polarization vector 
@@ -231,12 +235,36 @@ namespace Kratos
     }
 
     //**********************************************************************************************************************
+    //* - The plasma beam port ( COMPLEX_NEUMANN_FLOW[ 5 ] = 5; Utils/PlasmaPortElement.h, Utils/PlasmaPort.h )
+    //**********************************************************************************************************************
+    bool GenericRobin_1eg_FullWave::Is_Plasma_Port()
+    {
+        return ( (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 5.0 );
+    }
+
+    // The port on this face: inputs, the plasma tensor at the face, T in the co-planar axes of Nx, Ny
+    PlasmaPortElement::Port GenericRobin_1eg_FullWave::Make_Plasma_Port()
+    {
+        Vector<double> Next, X_axis, Y_axis;
+
+        Calculate_Exterior_Normal( Next );
+
+        Get_CoPlanar_XY_Axis( X_axis, Y_axis );
+
+        Node::Pointer v[ 3 ] = { mNodes[ 0 ], mNodes[ 1 ], mNodes[ 2 ] };
+
+        return PlasmaPortElement::Make( (*mProperties)( COMPLEX_NEUMANN_FLOW ), (*mProperties)( SINUSOIDAL_SURFACE_CURRENT ),
+                                        mpColdPlasma, v, Next, X_axis, Y_axis, mFreq, mPotentialsOn, &(*mProperties) );
+    }
+
+    //**********************************************************************************************************************
     //* - jk / mu = j * w * sqrt ( ep / mu )
     //**********************************************************************************************************************	
     std::complex<double> GenericRobin_1eg_FullWave::Calculate_jK_div_Mu()
     {
         // Gaussian beam 
-        if( (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 3.0 || (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 4.0 )
+        if( (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 3.0 || (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 4.0 ||
+            (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 5.0 )
         {
             double eo = PhysConst::Eps0;
             double mo = PhysConst::Mu0;
@@ -280,7 +308,8 @@ namespace Kratos
     std::complex<double> GenericRobin_1eg_FullWave::Calculate_jK()
     {
         // Gaussian beam 
-        if( (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 3.0 || (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 4.0 )
+        if( (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 3.0 || (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 4.0 ||
+            (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 5.0 )
         {
             double eo = PhysConst::Eps0;
             double mo = PhysConst::Mu0;
@@ -1059,6 +1088,67 @@ namespace Kratos
     }
 
     //**********************************************************************************************************************
+    //* - Residual vector of the plasma beam port ( COMPLEX_NEUMANN_FLOW[ 5 ] = 5 ): ( i K0 / mu0 ) int N_i.( g / ( i K0 ) ) dS,
+    //*   g / ( i K0 ) = -E0 A( r ) [ S0 + sum_k dN_k G_k ] ( Utils/PlasmaPortElement.h ); none on absorbing-only faces
+    //**********************************************************************************************************************
+    void GenericRobin_1eg_FullWave::GetResidualVector_Plasma_Port( Vector< std::complex<double> >& ResidualVector )
+    {
+        PlasmaPortElement::Port P = Make_Plasma_Port();
+
+        if( P.in.absorbOnly ) return;
+
+		// Gauss points
+		Vector<double> cX, cY, W;
+
+		int numGaussPoints = GaussPoints2D_Order12( cX, cY, W );
+
+		double detJ = 2.0 * mArea;
+
+		for( int gp=0; gp<numGaussPoints; gp++ )
+		{
+			W[ gp ] *= detJ;
+		}
+
+        // Gauss point coordinates
+        std::vector<PlasmaPortElement::R3> Rg( numGaussPoints );
+
+		for( int gp=0; gp<numGaussPoints; gp++ )
+		{
+            double alpha = cX[ gp ];
+			double beta  = cY[ gp ];
+
+			Rg[ gp ][ 0 ] = alpha * ( X(2) - X(1) ) + beta * ( X(3) - X(1) ) + X(1);
+            Rg[ gp ][ 1 ] = alpha * ( Y(2) - Y(1) ) + beta * ( Y(3) - Y(1) ) + Y(1);
+		    Rg[ gp ][ 2 ] = alpha * ( Z(2) - Z(1) ) + beta * ( Z(3) - Z(1) ) + Z(1);
+        }
+
+        // g / ( i K0 ) on the Gauss points, in the co-planar axes
+        std::vector< std::complex<double> > cFx, cFy;
+
+        PlasmaPortElement::Source( P, Rg, cFx, cFy, &(*mProperties) );
+
+        Matrix<double> Nx, Ny;
+
+		Whitney2D_Ni_1st( Nx, Ny, cX, cY );
+
+		// Complex value jK/Mu
+        std::complex<double> jK_div_Mu = Calculate_jK_div_Mu();
+
+	    // Residual vector
+		for( int i=0; i<mNumEdges; i++ )
+        {
+            std::complex<double> sIntg_FNi( 0.0, 0.0 );
+
+			for( int gp=0; gp<numGaussPoints; gp++ )
+			{
+				sIntg_FNi += W[ gp ] * ( Nx[ i ][ gp ] * cFx[ gp ] + Ny[ i ][ gp ] * cFy[ gp ] );
+			}
+
+            ResidualVector[ i + mNumNodes + mNumVerts ] += jK_div_Mu * sIntg_FNi;
+        }
+    }
+
+    //**********************************************************************************************************************
     //* - Residual vector for plane waves and Gaussian beams
     //**********************************************************************************************************************
     void GenericRobin_1eg_FullWave::GetResidualVector_Flux( Vector< Vector<double> >& FluxValue, Vector< std::complex<double> >& ResidualVector )
@@ -1074,6 +1164,10 @@ namespace Kratos
         else if( (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 3.0 || (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 4.0 )
         {
             GetResidualVector_Gauss_Beams( ResidualVector );
+        }
+        else if( (*mProperties)( COMPLEX_NEUMANN_FLOW )[ 5 ] == 5.0 )
+        {
+            GetResidualVector_Plasma_Port( ResidualVector );
         }
     }
 
@@ -1143,7 +1237,33 @@ namespace Kratos
 			}
 		}
 
-		// Upper diagonal 
+		// Plasma beam port ( COMPLEX_NEUMANN_FLOW[ 5 ] = 5 ): Robin term N_i . T N_j with the complex, in general
+		// non-symmetric T = Y_out( N_m,t ) in the co-planar axes; the whole matrix is filled
+		if( Is_Plasma_Port() )
+		{
+			PlasmaPortElement::Port P = Make_Plasma_Port();
+
+			std::complex<double> Pxx = P.T[ 0 ][ 0 ], Pxy = P.T[ 0 ][ 1 ], Pyx = P.T[ 1 ][ 0 ], Pyy = P.T[ 1 ][ 1 ];
+
+			for( int i=0; i<mNumEdges; i++ )
+			{
+				for( int j=0; j<mNumEdges; j++ )
+				{
+					std::complex<double> sIntg_NiTNj( 0.0, 0.0 );
+
+					for( int gp=0; gp<numGaussPoints; gp++ )
+					{
+						sIntg_NiTNj += W[ gp ] * ( Nx[ i ][ gp ] * ( Pxx * Nx[ j ][ gp ] + Pxy * Ny[ j ][ gp ] ) +
+						                           Ny[ i ][ gp ] * ( Pyx * Nx[ j ][ gp ] + Pyy * Ny[ j ][ gp ] ) );
+					}
+
+					EdgeEMatrix[ i ][ j ] = cRobinCoeff * sIntg_NiTNj;
+				}
+			}
+		}
+		else
+		{
+		// Upper diagonal
 		for( int i=0; i<mNumEdges; i++ )
 		{
 			for( int j=i; j<mNumEdges; j++ )
@@ -1178,6 +1298,7 @@ namespace Kratos
                 EdgeEMatrix[ j ][ i ] = EdgeEMatrix[ i ][ j ];
             }
         }        
+		}
 
 		// Edge element matrix inclusion into stiffness matrix
 		for( int i=0; i<mNumEdges; i++ )

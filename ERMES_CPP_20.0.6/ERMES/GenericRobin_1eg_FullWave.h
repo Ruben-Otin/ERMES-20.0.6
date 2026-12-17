@@ -3,6 +3,7 @@
 #define KRATOS_GENERIC_ROBIN_1EG_FULLWAVE
 
 #include "../includes/element.h"
+#include "Utils/PlasmaPortElement.h"
 
 namespace Kratos
 {
@@ -37,6 +38,12 @@ namespace Kratos
             }
         }
 
+        // Value 5 ( the plasma beam port ) takes the plasma's tensor at the face
+        void SetPlasmaModel( ColdPlasma::Pointer pColdPlasma )
+        {
+            mpColdPlasma = pColdPlasma;
+        }
+
         void GetEquationIdVector( Vector<int>& EquationId );
 
         void GetStiffnessMatrix( Matrix< std::complex<double> >& StiffMatrix ); 
@@ -69,6 +76,14 @@ namespace Kratos
         std::complex<double> Calculate_jK_div_Mu();
 
         bool Get_Matched_Port_Tensor( Matrix<double>& T3D );
+
+        ColdPlasma::Pointer mpColdPlasma;
+
+        bool Is_Plasma_Port();
+
+        PlasmaPortElement::Port Make_Plasma_Port();
+
+        void GetResidualVector_Plasma_Port( Vector< std::complex<double> >& ResidualVector );
 
         void Calculate_DN( double DN[ 2 ][ 3 ] );
 

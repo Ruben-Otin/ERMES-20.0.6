@@ -487,6 +487,37 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 - `windows/ERMES.vcxproj(.filters)`: `ERMES/Utils/MatchedPort.h` added ( header only, used by the Gaussian beam
   elements; it was missing from the project tree ).
 
+## 7. A Gaussian-beam port inside a cold magnetised plasma ( `COMPLEX_NEUMANN_FLOW[ 5 ] = 5` )
+- New value 5 of `COMPLEX_NEUMANN_FLOW[ 5 ]` for `GenericRobin_1eg_FullWave` and `GenericRobin_2eg_FullWave`, in cold
+  plasma mode with the E-field formulation. The port launches a Gaussian beam at a flat boundary inside the plasma and
+  absorbs what returns: its tensor T is the plasma's own admittance Y_out at the tangential index of a chosen direction
+  N_m ( by default the backscatter, -N0 ), for both outgoing modes and any direction of B. The beam is given by its
+  crossing point, amplitude and phase, the launched mode's index vector N0 and the complex curvature matrix Psi, as a
+  beam-tracing code gives them. The inputs are listed in `PLASMA_PORT.md`, section 8; values 0 to 4 do not change.
+- New `ERMES/Utils/PlasmaPort.h` ( the four plane-wave modes at a tangential index, the admittances and the source;
+  standard library only ), `ERMES/Utils/PlasmaPortElement.h` ( inputs, stops and warnings ), `PLASMA_PORT.md` ( the
+  derivation ). `sources/modeler.cpp` passes the plasma to these boundary elements and refuses value 5 with nodal
+  elements.
+- ERMES stops with a message if the launched mode is evanescent or within 0.02 of zero normal index, if N0 matches
+  neither incoming mode, if N_m enters the domain through a port face ( within 60 degrees of the inward normal ), if p
+  has no overlap with the launched polarisation, at a resonance of the face's normal field ( eps_nn -> 0 ), if a face
+  does not have exactly two outgoing modes, in the AV potential formulation or outside cold plasma mode, with nodal
+  elements, and with the Hermitian-symmetric storage when T is not symmetric on a face ( B with a component normal to
+  the face; use storage 1 or 0 ). It warns, once per material, for faces at more than 60 degrees to N_m ( they take
+  T = Y_out( 0 ), the plasma's analogue of value 4's fallback to the bare port ), for a launched
+  |nu| below 0.1, for ill-conditioned mode bases or Y_in + T ( condition number above 1e3 ), when Im Psi on the face is
+  not positive definite, and when the beam's band crosses a cut-off of a mode.
+- Checked: uniform plasma, O and X mode, 0 to 30 degrees, three directions of B, 12 and 16 second-order elements per
+  wavelength in the plasma: a wave returning at N_m is reflected by at most 5e-4 of its amplitude, against 0.15 to
+  0.29 for value 4. Through a density gradient, a box launched at w_pe^2 / w^2 = 0.29 from a beam read off a
+  larger box launched in vacuum agrees with it to 0.40 to 0.91 % of the peak on the finest meshes ( 14 or 16 elements
+  per vacuum wavelength ). Nearer a cut-off the agreement is worse ( 1.4 % in X mode at w_pe^2 / w^2 = 0.39, 4.8 % in
+  O mode at 0.79 ), by nearly the same amount without mesh error. The port takes the plasma at its face to be
+  uniform, a possible contributor not separated from its other approximations.
+- Not checked: a curved port, a beam whose curvature axes are turned on the port, GiD ( there is no field for value
+  5's inputs ). First-order elements: the port runs and its field converges, but its reflection was not measured to
+  the second-order elements' accuracy.
+
 ---
 
 # ERMES 20.0.5 — corrections and improvements with respect to ERMES 20.0.4
