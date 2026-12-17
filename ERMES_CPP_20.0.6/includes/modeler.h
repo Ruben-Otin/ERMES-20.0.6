@@ -197,6 +197,7 @@ namespace Kratos
 	    void Set_AvgNormals_Contact();
 
         void Set_Node_Elements_DOFs();
+        void Check_Cold_Plasma_Data();
         void Set_System_Matrix_Size();
 
         void Set_Normals    ();

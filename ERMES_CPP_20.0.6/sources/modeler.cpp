@@ -6101,6 +6101,8 @@ namespace Kratos
 
         if( mColdPlasmaMode )
         {
+            Check_Cold_Plasma_Data();
+
             if( !mEdgeElementsOn && !mpColdPlasma->Is_Epar_Tol_Off() )
             {
                 Send_Error_Msg( "PMC boundary condition incompatible with active E par tolerance",
@@ -7818,10 +7820,26 @@ namespace Kratos
     }
 
     //***********************************************************************************************************************************************
+    //* - A problem in cold plasma mode whose main file has no "ProblemType = Load_Cold_Plasma_Parameters;" line has no plasma object: stop
+    //*   with a message. Called where the plasma object is first used ( Set_E_Parallel_ToZero, a PMC face read with the Dirichlet
+    //*   elements, and the DOFs ); without it these ended in an access violation.
+    //***********************************************************************************************************************************************
+    void Modeler::Check_Cold_Plasma_Data()
+    {
+        if( mColdPlasmaMode && !mpColdPlasma )
+        {
+            Send_Error_Msg( "Cold plasma mode without plasma data",
+                            "Please, add the line ProblemType = Load_Cold_Plasma_Parameters; after Read_Material_Properties in the main problem file ( it reads <problem>-12.dat ).", 1 );
+        }
+    }
+
+    //***********************************************************************************************************************************************
     //* - Sets nodal elements Degrees Of Freedom (DOFs).
     //***********************************************************************************************************************************************
     void Modeler::Set_Node_Elements_DOFs()
     {
+        Check_Cold_Plasma_Data();
+
         Set_Contacts();
 		Set_Normals ();
 		Set_PBC     ();
@@ -9692,6 +9710,8 @@ namespace Kratos
     //**********************************************************************************************************************
     void Modeler::SetAll_Epar_ToZero()
     {
+        Check_Cold_Plasma_Data();
+
         if( mEdgeElementsOn || mpColdPlasma->Is_Epar_Tol_Off() )
         {
             return;

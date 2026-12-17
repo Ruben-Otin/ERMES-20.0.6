@@ -487,6 +487,15 @@ The warnings of the editor's code analysis ( C26495, C6031, C6262, C6255, C6001 
 - `windows/ERMES.vcxproj(.filters)`: `ERMES/Utils/MatchedPort.h` added ( header only, used by the Gaussian beam
   elements; it was missing from the project tree ).
 
+## 7. Cold plasma mode without plasma data
+- `sources/modeler.cpp`, new `Modeler::Check_Cold_Plasma_Data()`: a problem in cold plasma mode whose main file has no
+  `ProblemType = Load_Cold_Plasma_Parameters;` line has no plasma object, and ERMES ended in an access violation
+  ( with edge elements in `Set_System_Matrix_Size()`, which called `Is_Full_Matrix()` on it; with nodal elements
+  already in `SetAll_Epar_ToZero()`, run by the `Set_E_Parallel_ToZero` line ). It now stops with a message saying
+  which line to add. The check is called where the plasma object is first used: `SetAll_Epar_ToZero()`, the cold
+  plasma branch of `Generate_PMC_Element()` ( a PMC face read with the Dirichlet elements ) and
+  `Set_Node_Elements_DOFs()`. Results of problems that have the line do not change.
+
 ---
 
 # ERMES 20.0.5 — corrections and improvements with respect to ERMES 20.0.4
